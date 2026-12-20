@@ -61,6 +61,13 @@ form.addEventListener('submit', async (e) => {
   }
   const q = await refresh();
   if (!q.ok) return;
+  if (cfg.payments.ordersLocked) {
+    // Orders are locked for now: show the notice, keep the cart, send nothing.
+    const msg = document.querySelector('[data-locked-msg]');
+    msg.hidden = false;
+    msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   placeBtn.disabled = true;
   placeBtn.textContent = 'Placing…';
   const { ok, data } = await api('/api/orders', { items: getCart(), ...formData() });
@@ -71,6 +78,6 @@ form.addEventListener('submit', async (e) => {
   }
   showErrors(data.errors || [{ message: data.error || 'Something went wrong placing your order. Please try again or contact us.' }]);
   placeBtn.disabled = false;
-  placeBtn.textContent = cfg.payments.enabled ? 'Place order' : 'Place order request';
+  placeBtn.textContent = cfg.payments.enabled || cfg.payments.ordersLocked ? 'Place order' : 'Place order request';
 });
 refresh();

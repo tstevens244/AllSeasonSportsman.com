@@ -5,7 +5,6 @@ date: 2026-12-18
 ---
 # What you need to start reloading with Lee equipment
 
-*Sample guide written as a placeholder. Replace with Tyler's own know-how.*
 
 Lee Precision makes the most affordable way into reloading. Here's the short list:
 

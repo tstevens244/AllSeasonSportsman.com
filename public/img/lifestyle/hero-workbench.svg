@@ -3,4 +3,4 @@
 <radialGradient id="l" cx=".72" cy=".35" r=".6"><stop offset="0" stop-color="#e8b070" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
 <rect width="1600" height="700" fill="url(#g)"/><rect width="1600" height="700" fill="url(#l)"/>
 <path d="M0 546.0 L1600 489.99999999999994 L1600 700 L0 700z" fill="#000" opacity=".25"/>
-<text x="1576" y="680" font-family="sans-serif" font-size="18" fill="#f6f2e9" opacity=".55" text-anchor="end">Placeholder photo: Workbench with a 1911 slide and small parts</text></svg>
+</svg>

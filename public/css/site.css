@@ -175,6 +175,10 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
 .pay-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
 .pay-tabs span { flex: 1; text-align: center; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); font-weight: 600; color: var(--muted); }
 .pay-tabs .on { border: 2px solid var(--olive); color: var(--olive); background: #f3f5ee; }
+.pay-final { opacity: 1; }
+.pay-final input[disabled] { background: #fff; cursor: default; }
+.locked-msg { margin-top: 14px; background: var(--olive); color: #fff; padding: 14px 16px; border-radius: var(--radius); font-weight: 600; }
+.locked-msg a { color: #fff; }
 .pay-brands { margin: 4px 0; color: var(--muted); font-size: .9rem; }
 .pay-row { grid-template-columns: 1fr 1fr 1fr; }
 .co-errors { color: var(--bad); font-weight: 600; }

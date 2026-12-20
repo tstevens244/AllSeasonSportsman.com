@@ -5,7 +5,6 @@ date: 2026-12-20
 ---
 # How to tell when your Glock recoil spring needs replacing
 
-*Sample guide written as a placeholder. Replace with Tyler's own know-how.*
 
 A worn recoil spring is one of the cheapest fixes on a Glock, and one of the most common.
 

@@ -10,6 +10,7 @@ const clean = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 
 export const onRequestPost = handle(async (context) => {
   const { request, env } = context;
+  if (payments.ordersLocked) return json({ error: payments.lockedMessage }, 403);
   if (!payments.enabled && payments.mode === 'off') return json({ error: 'Online checkout is not open yet.' }, 403);
 
   const body = await readJson(request);

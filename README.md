@@ -26,7 +26,7 @@ Almost everything a non-developer would change is in **`config/site.js`**: shipp
 | Out-of-stock items | `catalog.hideOutOfStock` | `false` shows them with an "Out of stock" label. `true` drops their pages. |
 | California block | `californiaRule` | Brand `Wilson` or `Wilson Combat` today. Add the tag `no-ca` in Sellbrite, or a custom attribute `NoCA = Yes`, to block any other product. |
 | Shipping | `shipping.methods` | Free standard plus paid faster option ($12.95 is a guess). |
-| Payments | `payments` | Off. Checkout saves an **order request** and promises a payment link by email. `mode: 'preview'` also shows a non-working mock-up of the finished card step; `'request'` shows a plain notice; `'off'` hides checkout. |
+| Payments | `payments` | **Orders are locked** (`ordersLocked: true`): checkout looks finished, but the browser shows a notice instead of submitting and the server refuses every order. Set it to `false` to take order requests (customer gets an emailed payment link) until a processor is connected. |
 
 ## Running it locally
 
@@ -76,4 +76,4 @@ Sellbrite descriptions are thin, so the site can use its own copy from `data/cop
 * Payment processing (deferred: most processors refuse these products).
 * Sales tax, password reset emails, order confirmation emails.
 * Real lifestyle photos (placeholders in `public/img/lifestyle/`).
-* Real returns, privacy and terms text.
+* Lawyer review of the returns, privacy and terms pages (first drafts are in `content/pages/`).

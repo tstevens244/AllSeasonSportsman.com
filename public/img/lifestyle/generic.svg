@@ -3,4 +3,4 @@
 <radialGradient id="l" cx=".72" cy=".35" r=".6"><stop offset="0" stop-color="#e8b070" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
 <rect width="900" height="600" fill="url(#g)"/><rect width="900" height="600" fill="url(#l)"/>
 <path d="M0 468.0 L900 420.0 L900 600 L0 600z" fill="#000" opacity=".25"/>
-<text x="876" y="580" font-family="sans-serif" font-size="16" fill="#f6f2e9" opacity=".55" text-anchor="end">Placeholder photo: Shop photo</text></svg>
+</svg>

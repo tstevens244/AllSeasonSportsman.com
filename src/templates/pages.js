@@ -300,13 +300,13 @@ export function checkoutPage({ nav }) {
   const requestNote = `<p><b>Online payment is coming soon.</b> Place your order request now and we'll hold your parts and email you a secure payment link within one business day. Nothing is charged until you pay that link.</p>`;
   let paymentBlock;
   if (payments.enabled) paymentBlock = `<div data-payment-mount></div>`;
-  else if (payments.mode === 'preview')
+  else if (payments.ordersLocked || payments.mode === 'preview')
     // Mock-up of the finished payment step. Inputs are disabled and have no name
     // attributes, so they can't be typed in or submitted.
     paymentBlock = `<fieldset class="pay-preview">
       <legend>Payment</legend>
-      <div class="pay-ribbon" role="note"><b>Card payment is coming soon.</b> For now, place your order request and we'll hold your parts and email you a secure payment link within one business day. Nothing is charged until you pay that link.</div>
-      <div class="pay-mock" aria-hidden="true">
+      ${payments.ordersLocked ? '' : `<div class="pay-ribbon" role="note"><b>Card payment is coming soon.</b> For now, place your order request and we'll hold your parts and email you a secure payment link within one business day. Nothing is charged until you pay that link.</div>`}
+      <div class="pay-mock${payments.ordersLocked ? ' pay-final' : ''}" aria-hidden="true">
         <div class="pay-tabs"><span class="on">Credit or debit card</span><span>Bank transfer</span></div>
         <p class="pay-brands">Visa · Mastercard · American Express · Discover</p>
         <label>Card number <input disabled placeholder="1234 1234 1234 1234" autocomplete="off"></label>
@@ -354,7 +354,8 @@ export function checkoutPage({ nav }) {
   <aside class="summary" data-summary><p>Loading cart…</p></aside>
   </div>
   <div class="co-errors" data-errors role="alert"></div>
-  <button class="btn btn-orange btn-big" type="submit" data-place>${payments.enabled ? 'Place order' : 'Place order request'}</button>
+  <button class="btn btn-orange btn-big" type="submit" data-place>${payments.enabled || payments.ordersLocked ? 'Place order' : 'Place order request'}</button>
+  <div class="locked-msg" data-locked-msg role="status" hidden>${esc(payments.lockedMessage)} <a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a></div>
 </form>
 </div>`,
     scripts: ['/js/checkout.js'],

@@ -70,6 +70,11 @@ export const californiaRule = {
 export const payments = {
   enabled: false,
   mode: 'preview', // 'preview' | 'request' | 'off'
+  // ORDERS LOCKED (Tyler, 2026-12-20): the site looks finished, checkout included,
+  // but no order can be placed. The browser shows lockedMessage instead of
+  // submitting, and the server refuses every order. Set to false to take orders.
+  ordersLocked: true,
+  lockedMessage: "We're not taking online orders just yet. Your cart is saved, and ordering opens soon. Need a part now? Email us and we'll help.",
 };
 
 // Maps Sellbrite category paths to the store's menu. First match wins.
