@@ -80,7 +80,7 @@ ${
     .map(
       (x) => `<li><a class="brand-card" href="${x.url}">${
         x.logo ? `<img src="${esc(x.logo)}" alt="${esc(x.name)}" loading="lazy">` : `<span class="brand-word">${esc(x.name)}</span>`
-      }<small>${x.products.length} item${x.products.length === 1 ? '' : 's'}</small></a></li>`
+      }</a></li>`
     )
     .join('')}</ul>
 </section>`
