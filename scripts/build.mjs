@@ -102,7 +102,14 @@ async function main() {
   }
   const brands = [...brandMap.values()];
   for (const b of brands) b.products.sort(byDefault);
-  const topBrands = [...brands].sort((a, b) => b.products.length - a.products.length || a.name.localeCompare(b.name)).slice(0, 12);
+  // Logos: drop a file named after the brand's slug into public/img/brands/
+  // (e.g. lee-precision.svg or glock.png). Brands without one show their name.
+  for (const b of brands) {
+    const slug = b.url.split('/')[2];
+    const ext = ['svg', 'png', 'webp', 'jpg'].find((e) => existsSync(join(ROOT, `public/img/brands/${slug}.${e}`)));
+    b.logo = ext ? `/img/brands/${slug}.${ext}` : '';
+  }
+  const topBrands = [...brands].sort((a, b) => b.products.length - a.products.length || a.name.localeCompare(b.name)).slice(0, 30);
 
   // Home
   const featured = products.filter((p) => p.inStock).sort(byDefault).slice(0, 12);

@@ -72,7 +72,20 @@ export function homePage({ nav, featured, topNodes, guides, brands }) {
     <p>Free shipping on every order. In-stock parts ship in one business day.</p>
   </div>
 </section>
-${brands.length ? `<section class="brands wrap" aria-label="Shop by brand"><h2>Shop by brand</h2><ul>${brands.map((x) => `<li><a href="${x.url}">${esc(x.name)}</a></li>`).join('')}<li><a class="brands-all" href="/brands/">All brands</a></li></ul></section>` : ''}
+${
+  brands.length
+    ? `<section class="brands wrap" aria-label="Shop by brand" data-carousel>
+  <div class="brands-head"><h2>Shop by brand</h2><span><a href="/brands/">All brands</a><button type="button" class="car-btn" data-prev aria-label="Previous brands">‹</button><button type="button" class="car-btn" data-next aria-label="More brands">›</button></span></div>
+  <ul class="brand-track" data-track tabindex="0" aria-label="Brands">${brands
+    .map(
+      (x) => `<li><a class="brand-card" href="${x.url}">${
+        x.logo ? `<img src="${esc(x.logo)}" alt="${esc(x.name)}" loading="lazy">` : `<span class="brand-word">${esc(x.name)}</span>`
+      }<small>${x.products.length} item${x.products.length === 1 ? '' : 's'}</small></a></li>`
+    )
+    .join('')}</ul>
+</section>`
+    : ''
+}
 <section class="panels" aria-label="Shop by category">${panels}</section>
 ${others.length ? `<section class="wrap"><h2>More to shop</h2><ul class="chips">${others.map((n) => `<li><a href="${n.url}">${esc(n.name)} <small>${n.products.length}</small></a></li>`).join('')}</ul></section>` : ''}
 <section class="wrap">
@@ -115,6 +128,7 @@ ${
     nav,
     head: ld,
     body,
+    scripts: ['/js/home.js'],
   });
 }
 
