@@ -109,7 +109,9 @@ async function main() {
     const ext = ['svg', 'png', 'webp', 'jpg'].find((e) => existsSync(join(ROOT, `public/img/brands/${slug}.${e}`)));
     b.logo = ext ? `/img/brands/${slug}.${ext}` : '';
   }
-  const topBrands = [...brands].sort((a, b) => b.products.length - a.products.length || a.name.localeCompare(b.name)).slice(0, 30);
+  const topBrands = [...brands].sort((a, b) => b.products.length - a.products.length || a.name.localeCompare(b.name)).slice(0, 30)
+    // Logo cards first so the carousel opens on recognisable marks.
+    .sort((a, b) => Boolean(b.logo) - Boolean(a.logo));
 
   // Home
   const featured = products.filter((p) => p.inStock).sort(byDefault).slice(0, 12);

@@ -116,9 +116,9 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
 .brand-track li { scroll-snap-align: start; min-width: 0; }
 .brand-card { height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--charcoal); transition: border-color .2s, box-shadow .2s; }
 .brand-card:hover { border-color: var(--charcoal); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
-.brand-card img { max-width: 130px; max-height: 54px; object-fit: contain; filter: grayscale(1); opacity: .85; transition: filter .2s, opacity .2s; }
+.brand-card img { width: 130px; height: 54px; object-fit: contain; filter: grayscale(1); opacity: .85; transition: filter .2s, opacity .2s; }
 .brand-card:hover img { filter: none; opacity: 1; }
-.brand-word { font-family: var(--head); font-size: 1.3rem; text-transform: uppercase; letter-spacing: .03em; text-align: center; line-height: 1.05; }
+.brand-word { height: 54px; display: flex; align-items: center; font-family: var(--head); font-size: 1.3rem; text-transform: uppercase; letter-spacing: .03em; text-align: center; line-height: 1.05; }
 .brand-card small { color: var(--muted); font-size: .8rem; }
 .brand-list { list-style: none; padding: 0; columns: 3 200px; }
 .brand-list li { padding: 5px 0; break-inside: avoid; }
