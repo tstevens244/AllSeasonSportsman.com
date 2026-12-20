@@ -69,13 +69,7 @@ export function homePage({ nav, featured, topNodes, guides }) {
   }
   <div class="wrap hero-inner">
     <h1>Gun parts, reloading and hunting supplies</h1>
-    <p>Search by part number or the gun you own. Free shipping on every order.</p>
-    <form class="hero-search" action="/search/" method="get" role="search">
-      <label class="visually-hidden" for="hq">Search</label>
-      <input id="hq" name="q" type="search" placeholder="Try “1911 extractor”, “10/22” or a part number" data-search-input>
-      <button class="btn btn-orange" type="submit">Find my part</button>
-      <div class="suggest" data-suggest hidden></div>
-    </form>
+    <p>Free shipping on every order. In-stock parts ship in one business day.</p>
   </div>
 </section>
 <section class="promises wrap">
@@ -493,7 +487,6 @@ export function notFoundPage({ nav }) {
     path: '/404.html',
     nav,
     noindex: true,
-    body: `<div class="wrap narrow"><h1>That page isn't here</h1><p>The part may have sold out or moved. Try a search:</p>
-<form class="hero-search" action="/search/" method="get"><input name="q" type="search" placeholder="Part number or gun model" data-search-input><button class="btn btn-orange">Search</button><div class="suggest" data-suggest hidden></div></form></div>`,
+    body: `<div class="wrap narrow"><h1>That page isn't here</h1><p>The part may have sold out or moved. Try the search at the top of the page, or <a href="/">start from the home page</a>.</p></div>`,
   });
 }

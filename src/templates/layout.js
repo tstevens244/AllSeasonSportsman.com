@@ -65,8 +65,8 @@ ${opts.head || ''}
     </a>
     <form class="search" action="/search/" method="get" role="search">
       <label class="visually-hidden" for="q">Search parts</label>
-      <input id="q" name="q" type="search" autocomplete="off" placeholder="Search part number, gun model or part (e.g. Glock 19 recoil spring)" data-search-input>
-      <button type="submit" class="btn btn-orange">Search</button>
+      <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q" name="q" type="search" autocomplete="off" placeholder="Search part #, gun model or part" data-search-input>
       <div class="suggest" data-suggest hidden></div>
     </form>
     <nav class="header-links" aria-label="Account and cart">
