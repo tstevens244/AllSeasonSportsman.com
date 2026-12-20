@@ -61,12 +61,15 @@ export const californiaRule = {
 };
 
 // Payment is not connected yet (traditional processors refuse these products).
-// GUESS: until it is, checkout collects everything and saves an "order request"
-// with status awaiting_payment, and tells the customer we will email a payment
-// link. Set mode to 'off' to hide checkout entirely and point to eBay/Amazon.
+// Until it is, checkout saves an "order request" (status awaiting_payment) and tells
+// the customer we will email a payment link. Tyler chose this on 2026-12-20.
+//   'preview': also shows the finished card-payment step as a non-working mock-up
+//              (fields are disabled and have no names, so nothing is ever sent).
+//   'request': plain "payment coming soon" box instead of the mock-up.
+//   'off':     hide checkout entirely.
 export const payments = {
   enabled: false,
-  mode: 'request', // 'request' | 'off'
+  mode: 'preview', // 'preview' | 'request' | 'off'
 };
 
 // Maps Sellbrite category paths to the store's menu. First match wins.

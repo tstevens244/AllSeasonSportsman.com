@@ -26,7 +26,7 @@ Almost everything a non-developer would change is in **`config/site.js`**: shipp
 | Out-of-stock items | `catalog.hideOutOfStock` | `false` shows them with an "Out of stock" label. `true` drops their pages. |
 | California block | `californiaRule` | Brand `Wilson` or `Wilson Combat` today. Add the tag `no-ca` in Sellbrite, or a custom attribute `NoCA = Yes`, to block any other product. |
 | Shipping | `shipping.methods` | Free standard plus paid faster option ($12.95 is a guess). |
-| Payments | `payments` | Off. Checkout saves an **order request** and promises a payment link by email. Set `mode: 'off'` to hide checkout. |
+| Payments | `payments` | Off. Checkout saves an **order request** and promises a payment link by email. `mode: 'preview'` also shows a non-working mock-up of the finished card step; `'request'` shows a plain notice; `'off'` hides checkout. |
 
 ## Running it locally
 

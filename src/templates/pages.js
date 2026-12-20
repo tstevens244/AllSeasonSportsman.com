@@ -297,12 +297,25 @@ export function checkoutPage({ nav }) {
       <span><b>${esc(m.label)}</b> · ${m.price ? formatPrice(m.price) : 'Free'}<small>${m.minDays}–${m.maxDays} business days after it ships</small></span></label>`
     )
     .join('');
-  const paymentBlock = payments.enabled
-    ? `<div data-payment-mount></div>`
-    : `<div class="payment-placeholder">
-        <h2>Payment</h2>
-        <p><b>Online payment is coming soon.</b> Place your order request now and we'll hold your parts and email you a secure payment link within one business day. Nothing is charged until you pay that link.</p>
-      </div>`;
+  const requestNote = `<p><b>Online payment is coming soon.</b> Place your order request now and we'll hold your parts and email you a secure payment link within one business day. Nothing is charged until you pay that link.</p>`;
+  let paymentBlock;
+  if (payments.enabled) paymentBlock = `<div data-payment-mount></div>`;
+  else if (payments.mode === 'preview')
+    // Mock-up of the finished payment step. Inputs are disabled and have no name
+    // attributes, so they can't be typed in or submitted.
+    paymentBlock = `<fieldset class="pay-preview">
+      <legend>Payment</legend>
+      <div class="pay-ribbon" role="note"><b>Card payment is coming soon.</b> For now, place your order request and we'll hold your parts and email you a secure payment link within one business day. Nothing is charged until you pay that link.</div>
+      <div class="pay-mock" aria-hidden="true">
+        <div class="pay-tabs"><span class="on">Credit or debit card</span><span>Bank transfer</span></div>
+        <p class="pay-brands">Visa · Mastercard · American Express · Discover</p>
+        <label>Card number <input disabled placeholder="1234 1234 1234 1234" autocomplete="off"></label>
+        <div class="row3 pay-row"><label>Expiration <input disabled placeholder="MM / YY"></label><label>Security code <input disabled placeholder="CVC"></label><label>ZIP <input disabled placeholder="Billing ZIP"></label></div>
+        <label class="method"><input type="checkbox" disabled checked> <span>Billing address same as shipping</span></label>
+        <p class="fine">🔒 Payments are encrypted and handled by our payment processor. We never see or store your full card number.</p>
+      </div>
+    </fieldset>`;
+  else paymentBlock = `<div class="payment-placeholder"><h2>Payment</h2>${requestNote}</div>`;
   return layout({
     title: `Checkout | ${site.name}`,
     description: 'Checkout.',
