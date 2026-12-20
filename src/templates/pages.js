@@ -39,8 +39,8 @@ export function homePage({ nav, featured, topNodes, guides }) {
   const body = `
 <section class="hero" style="--hero:url('${esc(lifestyle.homeHero.src)}')">
   <div class="wrap hero-inner">
-    <h1>The part that broke. In stock, priced fair, shipped free.</h1>
-    <p>Replacement gun parts, Lee reloading gear, cleaning supplies and hunting basics. Search by part number or the gun you own.</p>
+    <h1>Gun parts, reloading and hunting supplies</h1>
+    <p>Search by part number or the gun you own. Free shipping on every order.</p>
     <form class="hero-search" action="/search/" method="get" role="search">
       <label class="visually-hidden" for="hq">Search</label>
       <input id="hq" name="q" type="search" placeholder="Try “1911 extractor”, “10/22” or a part number" data-search-input>

@@ -72,9 +72,9 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
 
 /* Home hero and category hero: big moody lifestyle imagery */
 .hero, .cat-hero { background: linear-gradient(90deg, rgba(20,22,18,.85) 0%, rgba(20,22,18,.55) 55%, rgba(20,22,18,.2) 100%), var(--hero) center/cover no-repeat, var(--charcoal); color: #fff; }
-.hero-inner { padding-top: 72px; padding-bottom: 72px; max-width: 1200px; }
-.hero h1 { max-width: 16em; font-size: clamp(2.2rem, 5vw, 3.6rem); }
-.hero p { max-width: 36em; font-size: 1.15rem; }
+.hero-inner { padding-top: 56px; padding-bottom: 56px; max-width: 1200px; }
+.hero h1 { max-width: 22em; font-size: clamp(1.6rem, 3vw, 2.2rem); text-transform: none; letter-spacing: .01em; }
+.hero p { max-width: 36em; font-size: 1.05rem; margin: 0; opacity: .9; }
 .hero-search { position: relative; display: flex; max-width: 640px; margin-top: 20px; }
 .hero-search input { font-size: 1.1rem; padding: 16px; }
 .cat-hero .wrap { padding-top: 56px; padding-bottom: 40px; }
