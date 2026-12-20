@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { site, catalog as catalogCfg, shipping, californiaRule, categoryMap, topCategories, payments } from '../config/site.js';
-import { normalizeProduct, buildCategoryTree } from '../src/lib/catalog.js';
+import { normalizeProduct, buildCategoryTree, slugify } from '../src/lib/catalog.js';
 import { parseFrontMatter, renderMarkdown } from '../src/lib/markdown.js';
 import * as T from '../src/templates/pages.js';
 
@@ -91,9 +91,30 @@ async function main() {
   const guides = (await loadMarkdownDir('content/guides', '/guides/')).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const pages = await loadMarkdownDir('content/pages', '/');
 
+  // Brands: one page each, plus an index. The home page shows the biggest ones.
+  const brandMap = new Map();
+  for (const p of products) {
+    if (!p.brand || /^(generic|unbranded|n\/?a|does not apply)$/i.test(p.brand)) continue;
+    const slug = slugify(p.brand);
+    if (!brandMap.has(slug)) brandMap.set(slug, { name: p.brand, url: `/b/${slug}/`, products: [] });
+    brandMap.get(slug).products.push(p);
+    p.brandUrl = `/b/${slug}/`;
+  }
+  const brands = [...brandMap.values()];
+  for (const b of brands) b.products.sort(byDefault);
+  const topBrands = [...brands].sort((a, b) => b.products.length - a.products.length || a.name.localeCompare(b.name)).slice(0, 12);
+
   // Home
   const featured = products.filter((p) => p.inStock).sort(byDefault).slice(0, 12);
-  await write('/', T.homePage({ nav, featured, topNodes, guides }));
+  await write('/', T.homePage({ nav, featured, topNodes, guides, brands: topBrands }));
+  for (const b of brands) {
+    await write(b.url, T.brandPage({ nav, brand: b }));
+    sitemap.push({ loc: b.url, priority: '0.6' });
+  }
+  if (brands.length) {
+    await write('/brands/', T.brandsIndexPage({ nav, brands }));
+    sitemap.push({ loc: '/brands/', priority: '0.5' });
+  }
 
   // Categories, paginated
   const walk = async (node) => {

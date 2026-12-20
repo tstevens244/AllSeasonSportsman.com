@@ -39,7 +39,7 @@ function photo(img, cls, sizes, eager) {
 }
 
 // ---------- Home ----------
-export function homePage({ nav, featured, topNodes, guides }) {
+export function homePage({ nav, featured, topNodes, guides, brands }) {
   const byName = new Map(topNodes.map((n) => [n.name, n]));
   const sections = lifestyle.sections.filter((x) => byName.has(x.category));
   const panel = (x, sizes) => {
@@ -72,11 +72,7 @@ export function homePage({ nav, featured, topNodes, guides }) {
     <p>Free shipping on every order. In-stock parts ship in one business day.</p>
   </div>
 </section>
-<section class="promises wrap">
-  <div><b>Free shipping</b><span>On every order. Faster shipping available.</span></div>
-  <div><b>Ships in ${catalogCfg.handlingDays} business day</b><span>From our own shelves, no drop-ship waits.</span></div>
-  <div><b>Real stock counts</b><span>If it says in stock, we have it.</span></div>
-</section>
+${brands.length ? `<section class="brands wrap" aria-label="Shop by brand"><h2>Shop by brand</h2><ul>${brands.map((x) => `<li><a href="${x.url}">${esc(x.name)}</a></li>`).join('')}<li><a class="brands-all" href="/brands/">All brands</a></li></ul></section>` : ''}
 <section class="panels" aria-label="Shop by category">${panels}</section>
 ${others.length ? `<section class="wrap"><h2>More to shop</h2><ul class="chips">${others.map((n) => `<li><a href="${n.url}">${esc(n.name)} <small>${n.products.length}</small></a></li>`).join('')}</ul></section>` : ''}
 <section class="wrap">
@@ -219,7 +215,7 @@ export function productPage({ nav, p, related }) {
     </div>
     <div class="buy-col">
       <h1>${esc(p.name)}</h1>
-      <p class="sku">Part # <b>${esc(p.sku)}</b>${p.brand ? ` · ${esc(p.brand)}` : ''} · ${esc(p.condition)}</p>
+      <p class="sku">Part # <b>${esc(p.sku)}</b>${p.brand ? ` · ${p.brandUrl ? `<a href="${p.brandUrl}">${esc(p.brand)}</a>` : esc(p.brand)}` : ''} · ${esc(p.condition)}</p>
       <p class="price-big">${formatPrice(p.price)}${p.msrp > p.price ? ` <s>${formatPrice(p.msrp)}</s> <span class="tag-sale">Save ${formatPrice(p.msrp - p.price)}</span>` : ''}</p>
       <p>${stockBadge(p)}</p>
       <p class="ship-note">${p.inStock ? esc(shipWindow()) : 'Free shipping on every order.'} Faster shipping available at checkout.</p>
@@ -282,6 +278,37 @@ export function productPage({ nav, p, related }) {
     ogImage: p.images[0],
     body,
     scripts: ['/js/product.js'],
+  });
+}
+
+// ---------- Brands ----------
+export function brandPage({ nav, brand }) {
+  const crumbs = [{ name: 'Home', url: '/' }, { name: 'Brands', url: '/brands/' }, { name: brand.name, url: brand.url }];
+  const body = `<div class="wrap">${breadcrumbs(crumbs)}<h1>${esc(brand.name)}</h1>
+<p class="lead">${brand.products.length} ${esc(brand.name)} item${brand.products.length === 1 ? '' : 's'}. ${esc(shipWindow())}</p>
+<div class="filters" data-filters><label><input type="checkbox" data-filter-stock> In stock only</label>
+<label>Sort <select data-sort><option value="">Best match</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name</option></select></label></div>
+<ul class="grid" data-grid>${brand.products.map(productCard).join('')}</ul></div>`;
+  return layout({
+    title: `${brand.name} Parts & Supplies | ${site.name}`,
+    description: `Shop ${brand.products.length} ${brand.name} parts and supplies at ${site.name}. Real stock counts and free shipping on every order.`,
+    path: brand.url,
+    nav,
+    head: jsonLd({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${brand.name} at ${site.name}`, url: site.url + brand.url }),
+    body,
+    scripts: ['/js/category.js'],
+  });
+}
+
+export function brandsIndexPage({ nav, brands }) {
+  const sorted = [...brands].sort((a, b) => a.name.localeCompare(b.name));
+  return layout({
+    title: `Shop by Brand | ${site.name}`,
+    description: `Every brand we carry at ${site.name}, from Lee Precision to Glock factory parts.`,
+    path: '/brands/',
+    nav,
+    body: `<div class="wrap">${breadcrumbs([{ name: 'Home', url: '/' }, { name: 'Brands', url: '/brands/' }])}<h1>Shop by brand</h1>
+<ul class="brand-list">${sorted.map((x) => `<li><a href="${x.url}">${esc(x.name)} <small>${x.products.length}</small></a></li>`).join('')}</ul></div>`,
   });
 }
 

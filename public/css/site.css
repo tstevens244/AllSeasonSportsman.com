@@ -88,7 +88,7 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
 .cat-hero h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); }
 
 /* Big photo sections, Purdey style: large images, small quiet text */
-.panels { margin-top: 28px; display: grid; gap: 6px; }
+.panels { margin-top: 0; display: grid; gap: 6px; }
 .panels-1, .panels-2 { display: grid; gap: 6px; }
 .panels-2 { grid-template-columns: 1fr 1fr; }
 .panel { position: relative; display: block; overflow: hidden; color: #fff; text-decoration: none; background: var(--charcoal); min-height: 62vh; }
@@ -103,6 +103,15 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
 .panel-text > span:not(.panel-cta) { opacity: .9; }
 .panel-cta { align-self: flex-start; margin-top: 10px; border: 1px solid #fff; padding: 8px 16px; font-family: var(--head); text-transform: uppercase; letter-spacing: .08em; font-size: .95rem; transition: background .2s, color .2s; }
 .panel:hover .panel-cta { background: #fff; color: var(--charcoal); }
+.brands { margin-top: 36px; margin-bottom: 30px; }
+.brands h2 { margin: 0 0 14px; font-size: 1.2rem; letter-spacing: .06em; color: var(--muted); }
+.brands ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.brands a { font-family: var(--head); font-size: 1.35rem; text-transform: uppercase; letter-spacing: .03em; color: var(--charcoal); text-decoration: none; }
+.brands a:hover { color: var(--orange-dark); }
+.brands .brands-all { font-family: var(--body); font-size: .95rem; text-transform: none; color: var(--olive-2); text-decoration: underline; align-self: center; }
+.brand-list { list-style: none; padding: 0; columns: 3 200px; }
+.brand-list li { padding: 5px 0; break-inside: avoid; }
+.brand-list small { color: var(--muted); }
 .promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
 .promises div { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--orange); padding: 12px 14px; border-radius: var(--radius); }
 .promises b { display: block; font-family: var(--head); text-transform: uppercase; font-size: 1.2rem; }
