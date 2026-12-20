@@ -1,4 +1,4 @@
-import { site, shipping, catalog as catalogCfg, lifestyle, payments } from '../../config/site.js';
+import { site, shipping, catalog as catalogCfg, lifestyle, lifestyleSrc, payments } from '../../config/site.js';
 import { formatPrice } from '../lib/rules.js';
 import { categoryUrl } from '../lib/catalog.js';
 import { layout, esc, jsonLd, breadcrumbs } from './layout.js';
@@ -29,15 +29,44 @@ export function productCard(p) {
 }
 
 // ---------- Home ----------
+export function categoryImage(name) {
+  return lifestyle.sections.find((x) => x.category === name) || lifestyle.extraCategories[name] || null;
+}
+
+function photo(img, cls, sizes, eager) {
+  const srcset = img.src ? '' : ` srcset="${[800, 1400, 2200].map((w) => `${esc(lifestyleSrc(img, w))} ${w}w`).join(', ')}" sizes="${sizes}"`;
+  return `<img class="${cls}" src="${esc(lifestyleSrc(img, 1400))}"${srcset} alt="${esc(img.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+}
+
+// ---------- Home ----------
 export function homePage({ nav, featured, topNodes, guides }) {
-  const tiles = topNodes
-    .map((n) => {
-      const img = lifestyle.homeTiles[n.name] || { src: '/img/lifestyle/generic.svg', alt: '' };
-      return `<li class="tile"><a href="${n.url}"><img src="${esc(img.src)}" alt="${esc(img.alt)}" width="600" height="400" loading="lazy"><span>${esc(n.name)}<small>${n.products.length} item${n.products.length === 1 ? '' : 's'}</small></span></a></li>`;
-    })
-    .join('');
+  const byName = new Map(topNodes.map((n) => [n.name, n]));
+  const sections = lifestyle.sections.filter((x) => byName.has(x.category));
+  const panel = (x, sizes) => {
+    const n = byName.get(x.category);
+    return `<a class="panel" href="${n.url}">${photo(x, 'panel-img', sizes)}<span class="panel-text"><small>${esc(x.kicker)}</small><b>${esc(x.title)}</b><span>${esc(x.text)}</span><span class="panel-cta">${esc(x.cta)}</span></span></a>`;
+  };
+  // Layout like a magazine: full width, two side by side, full width, then repeat.
+  let panels = '';
+  for (let i = 0; i < sections.length; ) {
+    const pos = i % 3;
+    if (pos === 1 && sections[i + 1]) {
+      panels += `<div class="panels-2">${panel(sections[i], '(max-width: 860px) 100vw, 50vw')}${panel(sections[i + 1], '(max-width: 860px) 100vw, 50vw')}</div>`;
+      i += 2;
+    } else {
+      panels += `<div class="panels-1">${panel(sections[i], '100vw')}</div>`;
+      i += 1;
+    }
+  }
+  const others = topNodes.filter((n) => !sections.some((x) => x.category === n.name));
+  const hero = lifestyle.homeHero;
   const body = `
-<section class="hero" style="--hero:url('${esc(lifestyle.homeHero.src)}')">
+<section class="hero">
+  ${
+    hero.video
+      ? `<video class="hero-media" autoplay muted loop playsinline preload="metadata" poster="${esc(lifestyleSrc(hero, 1600))}"><source src="${esc(hero.video)}" type="video/mp4"></video>`
+      : photo(hero, 'hero-media', '100vw', true)
+  }
   <div class="wrap hero-inner">
     <h1>Gun parts, reloading and hunting supplies</h1>
     <p>Search by part number or the gun you own. Free shipping on every order.</p>
@@ -54,10 +83,8 @@ export function homePage({ nav, featured, topNodes, guides }) {
   <div><b>Ships in ${catalogCfg.handlingDays} business day</b><span>From our own shelves, no drop-ship waits.</span></div>
   <div><b>Real stock counts</b><span>If it says in stock, we have it.</span></div>
 </section>
-<section class="wrap">
-  <h2>Shop by category</h2>
-  <ul class="tiles">${tiles}</ul>
-</section>
+<section class="panels" aria-label="Shop by category">${panels}</section>
+${others.length ? `<section class="wrap"><h2>More to shop</h2><ul class="chips">${others.map((n) => `<li><a href="${n.url}">${esc(n.name)} <small>${n.products.length}</small></a></li>`).join('')}</ul></section>` : ''}
 <section class="wrap">
   <h2>In stock and ready to ship</h2>
   <ul class="grid">${featured.map(productCard).join('')}</ul>
@@ -106,7 +133,7 @@ export function categoryPage({ nav, node, page, pageCount, items, brands }) {
   const crumbs = [{ name: 'Home', url: '/' }];
   node.path.forEach((name, i) => crumbs.push({ name, url: categoryUrl(node.path.slice(0, i + 1)) }));
   const top = node.path.length === 1;
-  const img = top ? lifestyle.homeTiles[node.name] : null;
+  const img = top ? categoryImage(node.name) : null;
   const children = [...node.children.values()];
   const path = node.url + (page > 1 ? `page/${page}/` : '');
   const pager =
@@ -118,7 +145,7 @@ export function categoryPage({ nav, node, page, pageCount, items, brands }) {
           .join('')}</nav>`
       : '';
   const body = `
-${img ? `<section class="cat-hero" style="--hero:url('${esc(img.src)}')"><div class="wrap"><h1>${esc(node.name)}</h1></div></section>` : ''}
+${img ? `<section class="cat-hero">${photo(img, 'hero-media', '100vw', true)}<div class="wrap"><h1>${esc(node.name)}</h1></div></section>` : ''}
 <div class="wrap">
   ${breadcrumbs(crumbs)}
   ${img ? '' : `<h1>${esc(node.name)}</h1>`}

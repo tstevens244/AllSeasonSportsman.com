@@ -93,13 +93,66 @@ export const categoryMap = [
 export const topCategories = ['Gun Parts', 'Reloading', 'Cleaning & Lube', 'Gun Accessories', 'Optics', 'Hunting'];
 
 // Lifestyle imagery for the home and category pages only (never product pages).
-// Drop real or AI-made photos into public/img/lifestyle/ and change the file names here.
+// Photos are free-licence Unsplash photos (https://unsplash.com/license: commercial use,
+// no attribution needed), loaded from Unsplash's image CDN. Swap in your own photos or
+// AI images any time: put the file in public/img/lifestyle/ and use its path as `src`.
+// `unsplash` is the photo id after "photo-" in an images.unsplash.com URL.
+// To use a video in the home hero, put an .mp4 in public/video/ and set homeHero.video.
 export const lifestyle = {
-  homeHero: { src: '/img/lifestyle/hero-workbench.svg', alt: 'Gunsmith workbench with a 1911 slide and small parts' },
-  homeTiles: {
-    'Gun Parts': { src: '/img/lifestyle/gun-parts.svg', alt: 'Pistol parts laid out on a bench mat' },
-    Reloading: { src: '/img/lifestyle/reloading.svg', alt: 'Lee reloading press on a wooden bench' },
-    'Cleaning & Lube': { src: '/img/lifestyle/cleaning.svg', alt: 'Cleaning rod, patches and gun oil' },
-    Hunting: { src: '/img/lifestyle/hunting.svg', alt: 'Hunter in a field at first light' },
+  homeHero: {
+    unsplash: '1788186805506-fa26fe22bc35',
+    alt: 'Rifle parts and two cartridges laid out on a wooden workbench',
+    video: '', // e.g. '/video/hero.mp4' (muted, looping, under ~8 MB)
+  },
+  // Big photo sections on the home page, in this order. Layout: first is full width,
+  // the next two sit side by side, the last is full width.
+  sections: [
+    {
+      category: 'Gun Parts',
+      kicker: 'Gun parts',
+      title: 'The part that broke, on the shelf',
+      text: 'Factory and used parts for pistols, rifles and shotguns.',
+      cta: 'Shop gun parts',
+      unsplash: '1788545912311-c00fd555299b',
+      alt: 'Disassembled rifle parts and a scope on a cleaning mat',
+    },
+    {
+      category: 'Reloading',
+      kicker: 'Reloading',
+      title: 'Load your own',
+      text: 'Lee presses, dies, scales and case prep.',
+      cta: 'Shop reloading',
+      unsplash: '1598390367635-55152e31ec07',
+      alt: 'Brass cartridges on a wooden table',
+    },
+    {
+      category: 'Cleaning & Lube',
+      kicker: 'Cleaning & lube',
+      title: 'Keep it running',
+      text: 'Solvents, oils, grease and patches.',
+      cta: 'Shop cleaning',
+      unsplash: '1788545842660-78d6f7666c0a',
+      alt: 'Rifle parts with cleaning supplies and cotton swabs on a mat',
+    },
+    {
+      category: 'Hunting',
+      kicker: 'Hunting',
+      title: 'Ready for the season',
+      text: 'Calls, blaze orange and the basics for opening day.',
+      cta: 'Shop hunting',
+      unsplash: '1735594970075-e613ca75c567',
+      alt: 'Hunter with a rifle walking through a field',
+    },
+  ],
+  // Banner photos for category pages that have no section above.
+  extraCategories: {
+    'Gun Accessories': { unsplash: '1664786617506-8a359fe82e9e', alt: 'Rifle with a scope' },
+    Optics: { unsplash: '1664786617506-8a359fe82e9e', alt: 'Rifle with a scope' },
   },
 };
+
+/** Image URL for a lifestyle photo at a given width. */
+export function lifestyleSrc(img, width) {
+  if (img.src) return img.src;
+  return `https://images.unsplash.com/photo-${img.unsplash}?auto=format&fit=crop&w=${width}&q=70`;
+}

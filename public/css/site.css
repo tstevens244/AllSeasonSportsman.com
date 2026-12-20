@@ -70,15 +70,35 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
 .btn[disabled] { opacity: .6; cursor: wait; }
 .linklike { background: none; border: 0; color: var(--olive-2); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
 
-/* Home hero and category hero: big moody lifestyle imagery */
-.hero, .cat-hero { background: linear-gradient(90deg, rgba(20,22,18,.85) 0%, rgba(20,22,18,.55) 55%, rgba(20,22,18,.2) 100%), var(--hero) center/cover no-repeat, var(--charcoal); color: #fff; }
-.hero-inner { padding-top: 56px; padding-bottom: 56px; max-width: 1200px; }
+/* Home hero and category hero: big lifestyle photo or video behind simple text */
+.hero, .cat-hero { position: relative; overflow: hidden; background: var(--charcoal); color: #fff; }
+.hero-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after, .cat-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,20,16,.78) 0%, rgba(18,20,16,.45) 50%, rgba(18,20,16,.1) 100%); }
+.hero-inner, .cat-hero .wrap { position: relative; z-index: 1; }
+.hero-inner { padding-top: 120px; padding-bottom: 120px; max-width: 1200px; }
 .hero h1 { max-width: 22em; font-size: clamp(1.6rem, 3vw, 2.2rem); text-transform: none; letter-spacing: .01em; }
 .hero p { max-width: 36em; font-size: 1.05rem; margin: 0; opacity: .9; }
 .hero-search { position: relative; display: flex; max-width: 640px; margin-top: 20px; }
 .hero-search input { font-size: 1.1rem; padding: 16px; }
-.cat-hero .wrap { padding-top: 56px; padding-bottom: 40px; }
-.cat-hero h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.4rem); }
+.cat-hero .wrap { padding-top: 110px; padding-bottom: 40px; }
+.cat-hero h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); }
+
+/* Big photo sections, Purdey style: large images, small quiet text */
+.panels { margin-top: 28px; display: grid; gap: 6px; }
+.panels-1, .panels-2 { display: grid; gap: 6px; }
+.panels-2 { grid-template-columns: 1fr 1fr; }
+.panel { position: relative; display: block; overflow: hidden; color: #fff; text-decoration: none; background: var(--charcoal); min-height: 62vh; }
+.panels-2 .panel { min-height: 56vh; }
+.panel-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.panel:hover .panel-img { transform: scale(1.03); }
+.panel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,.15) 45%, rgba(0,0,0,0) 70%); }
+.panel-text { position: absolute; left: max(16px, calc((100vw - 1200px) / 2 + 16px)); bottom: 36px; right: 16px; z-index: 1; display: flex; flex-direction: column; gap: 4px; max-width: 30em; }
+.panels-2 .panel-text { left: 28px; }
+.panel-text small { text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; opacity: .85; }
+.panel-text b { font-family: var(--head); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 600; line-height: 1.05; }
+.panel-text > span:not(.panel-cta) { opacity: .9; }
+.panel-cta { align-self: flex-start; margin-top: 10px; border: 1px solid #fff; padding: 8px 16px; font-family: var(--head); text-transform: uppercase; letter-spacing: .08em; font-size: .95rem; transition: background .2s, color .2s; }
+.panel:hover .panel-cta { background: #fff; color: var(--charcoal); }
 .promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
 .promises div { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--orange); padding: 12px 14px; border-radius: var(--radius); }
 .promises b { display: block; font-family: var(--head); text-transform: uppercase; font-size: 1.2rem; }
@@ -213,7 +233,10 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
   .product-grid, .co-cols, .auth-cols { grid-template-columns: 1fr; }
   .summary { position: static; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
-  .hero-inner { padding-top: 44px; padding-bottom: 44px; }
+  .hero-inner { padding-top: 64px; padding-bottom: 64px; }
+  .panels-2 { grid-template-columns: 1fr; }
+  .panel, .panels-2 .panel { min-height: 48vh; }
+  .panels-2 .panel-text { left: 16px; }
 }
 @media (max-width: 520px) {
   body { font-size: 16px; }

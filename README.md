@@ -75,5 +75,5 @@ Sellbrite descriptions are thin, so the site can use its own copy from `data/cop
 
 * Payment processing (deferred: most processors refuse these products).
 * Sales tax, password reset emails, order confirmation emails.
-* Real lifestyle photos (placeholders in `public/img/lifestyle/`).
+* Lifestyle photos are free Unsplash photos picked by description (see `lifestyle` in `config/site.js`); swap in your own or AI images any time. The home hero can play a video (`homeHero.video`).
 * Lawyer review of the returns, privacy and terms pages (first drafts are in `content/pages/`).

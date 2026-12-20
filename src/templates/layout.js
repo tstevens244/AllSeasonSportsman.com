@@ -47,6 +47,7 @@ ${opts.noindex ? '<meta name="robots" content="noindex">' : ''}
 ${opts.ogImage ? `<meta property="og:image" content="${esc(opts.ogImage)}">` : ''}
 <meta name="theme-color" content="#3d4a2a">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
