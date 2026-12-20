@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+# Live catalog pulled from Sellbrite by CI. Never commit it: it can hold cost and stock data.
+data/products.json

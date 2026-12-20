@@ -1,0 +1,79 @@
+# AllSeasonSportsman.com
+
+Online store for All Season Sportsman LLC: replacement gun parts, reloading supplies and hunting gear.
+It's the third sales channel after eBay and Amazon, and it reads its catalog from Sellbrite.
+
+## How it works
+
+```
+Sellbrite ──(read-only, daily)──> data/products.json ──> build ──> dist/ (static HTML) ──> Cloudflare Pages
+                                   data/copy/*.json  ──┘                                  └─ functions/ (checkout, accounts)
+                                                                                              └─ D1 database (orders, users)
+                                                                                              └─ Veeqo (stub, after payment)
+```
+
+* **Static pages** for every product and category, built by `scripts/build.mjs` in under a second for 1,500 products. No framework, no runtime dependencies. Pages are plain HTML, so they load fast and are easy for Google to read.
+* **Cloudflare Pages Functions** (`functions/`) handle the few dynamic parts: placing orders, accounts and the admin order list. Data lives in Cloudflare D1. The free tiers should cover this store.
+* **Shared rules** (`src/lib/rules.js`) for stock, shipping and the California block run in the browser *and* on the server. The server re-checks every order against `dist/data/catalog.json` and never trusts prices from the browser.
+
+## Store settings
+
+Almost everything a non-developer would change is in **`config/site.js`**: shipping methods and prices, handling time, hide-or-show out-of-stock items, the California rule, category names and order, payment mode and lifestyle photos. Items marked `GUESS` need a decision.
+
+| Rule | Where | Notes |
+|---|---|---|
+| No backorders | `catalog.allowBackorders = false` | Cart quantity is capped at Sellbrite's available count. |
+| Out-of-stock items | `catalog.hideOutOfStock` | `false` shows them with an "Out of stock" label. `true` drops their pages. |
+| California block | `californiaRule` | Brand `Wilson` or `Wilson Combat` today. Add the tag `no-ca` in Sellbrite, or a custom attribute `NoCA = Yes`, to block any other product. |
+| Shipping | `shipping.methods` | Free standard plus paid faster option ($12.95 is a guess). |
+| Payments | `payments` | Off. Checkout saves an **order request** and promises a payment link by email. Set `mode: 'off'` to hide checkout. |
+
+## Running it locally
+
+```bash
+npm install
+npm run build          # builds dist/ from sample data (or data/products.json if present)
+npm test               # rules, category mapping, Veeqo payload
+npm run db:init        # creates the local D1 tables
+npm run dev            # http://localhost:8788 with the Functions and local database
+```
+
+## Product data
+
+* `npm run sync` pulls products and stock from the Sellbrite API into `data/products.json`. It **only sends GET requests**; never add writes to it. It needs `SELLBRITE_TOKEN` and `SELLBRITE_SECRET` in `.dev.vars` (local, git-ignored) or as GitHub repository secrets. Without them the build uses `data/sample-products.json` (24 made-up products).
+* `data/products.json` is git-ignored because this repo is public.
+* Category paths from Sellbrite (e.g. `Sporting Goods > Hunting > Gun Parts > Pistol`) become menus and breadcrumbs through `categoryMap` in `config/site.js`.
+* Product photos come straight from Sellbrite's image CDN. Products with no photo get a placeholder.
+
+### Product copy
+
+Sellbrite descriptions are thin, so the site can use its own copy from `data/copy/<SKU>.json`. `npm run copy -- --limit 25` writes these with Claude (needs `ant auth login` or `ANTHROPIC_API_KEY`; about a cent per product). It never overwrites a file, so edits are safe. Every generated file says `"reviewed": false` until someone checks it. The prompt tells Claude not to invent fitment or specs.
+
+## Deploying (first time)
+
+1. Create a Cloudflare account and a Pages project named `allseasonsportsman` (Direct Upload).
+2. `npx wrangler d1 create allseasonsportsman`, put the id in `wrangler.toml`, then `npx wrangler d1 execute allseasonsportsman --remote --file=schema.sql`.
+3. In the Pages project settings, bind the D1 database as `DB`, and add secrets: `ADMIN_TOKEN` (long random string), optionally `ORDER_NOTIFY_WEBHOOK` (Discord/Slack/ntfy URL for new-order alerts).
+4. In GitHub, add repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SELLBRITE_TOKEN`, `SELLBRITE_SECRET`. The workflow in `.github/workflows/deploy.yml` then builds and deploys on every push to `main` and every morning.
+5. Point the domain at the Pages project (Cloudflare DNS), then submit `https://allseasonsportsman.com/sitemap.xml` to Google Search Console.
+
+## Orders
+
+* New orders and order requests go to D1 and (if set) the notify webhook.
+* `/admin/` lists recent orders. It asks for `ADMIN_TOKEN`. Putting `/admin/*` behind Cloudflare Access is a good next step.
+* `functions/_lib/veeqo.js` builds and sends the Veeqo order. It does nothing until `VEEQO_API_KEY` and `VEEQO_CHANNEL_ID` are set **and** the order is paid.
+* Stock is not reserved in Sellbrite when someone places an order request; the site only reads Sellbrite.
+
+## SEO
+
+* One page per product at `/p/<name>-<sku>/` with a unique title, meta description, canonical URL, Open Graph tags and `Product` + `Offer` structured data (price, stock, condition, free shipping, handling and transit time).
+* `BreadcrumbList` on every product, category and guide page; `Organization` and `WebSite` with a site search box on the home page; `CollectionPage` on categories.
+* `sitemap.xml` and `robots.txt` (cart, checkout, account and API are blocked).
+* Guides (`content/guides/*.md`) for how-to content. Policy pages live in `content/pages/*.md`.
+
+## Not done yet
+
+* Payment processing (deferred: most processors refuse these products).
+* Sales tax, password reset emails, order confirmation emails.
+* Real lifestyle photos (placeholders in `public/img/lifestyle/`).
+* Real returns, privacy and terms text.

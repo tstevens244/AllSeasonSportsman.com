@@ -1,0 +1,11 @@
+# Cloudflare Pages project config. Secrets (VEEQO_API_KEY, ADMIN_TOKEN, ...) are set in the
+# Cloudflare dashboard or with `wrangler pages secret put`, never in this file.
+name = "allseasonsportsman"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "allseasonsportsman"
+# Fill in after `npx wrangler d1 create allseasonsportsman`
+database_id = "00000000-0000-0000-0000-000000000000"
