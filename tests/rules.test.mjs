@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeNoCA, quoteCart, normalizeState } from '../src/lib/rules.js';
-import { normalizeProduct, mapCategory, slugify } from '../src/lib/catalog.js';
+import { normalizeProduct, mapCategory, slugify, cleanName } from '../src/lib/catalog.js';
 import { shipping, californiaRule, categoryMap } from '../config/site.js';
 import { buildVeeqoOrder } from '../functions/_lib/veeqo.js';
 
@@ -60,8 +60,20 @@ test('unknown SKUs and non-US addresses are refused', () => {
 test('Sellbrite category paths map to store menus', () => {
   assert.deepEqual(mapCategory('Sporting Goods > Hunting > Gun Parts > Pistol', categoryMap), ['Gun Parts', 'Pistol']);
   assert.deepEqual(mapCategory('Sporting Goods > Hunting > Gun Cleaning > Lubricants', categoryMap), ['Cleaning & Lube', 'Lubricants']);
-  assert.deepEqual(mapCategory('Sporting Goods > Fishing > Reels', categoryMap), ['Fishing', 'Reels']);
-  assert.deepEqual(mapCategory('', categoryMap), ['Other']);
+  assert.deepEqual(mapCategory('Reloading Equipment', categoryMap), ['Reloading', 'Reloading Equipment']);
+  assert.deepEqual(mapCategory('Sporting Goods &gt; Hunting &gt; Reloading Equipment &gt; Other', categoryMap)[0], 'Reloading');
+  assert.deepEqual(mapCategory('Books & Magazines', categoryMap), ['Other Gear', 'Books & Magazines']);
+  assert.deepEqual(mapCategory('Grips/Pads/Stocks', categoryMap), ['Gun Parts', 'Grips/Pads/Stocks']);
+  assert.deepEqual(mapCategory('Rear Sight', categoryMap), ['Gun Parts', 'Rear Sight']);
+  assert.deepEqual(mapCategory('Scope Mounts', categoryMap), ['Optics', 'Scope Mounts']);
+  assert.deepEqual(mapCategory('Black Powder Accessories', categoryMap), ['Hunting', 'Black Powder Accessories']);
+  assert.deepEqual(mapCategory('Other', categoryMap), ['Other Gear']);
+  assert.deepEqual(mapCategory('', categoryMap), ['Other Gear']);
+});
+
+test('Sellbrite names lose the trailing ~SKU', () => {
+  assert.equal(cleanName('Wilson Combat 1911 Firing Pin Return Spring, Extra Power~26', '26'), 'Wilson Combat 1911 Firing Pin Return Spring, Extra Power');
+  assert.equal(cleanName('Glock 19 Spring', 'G19'), 'Glock 19 Spring');
 });
 
 test('normalizeProduct reads Sellbrite-shaped records', () => {

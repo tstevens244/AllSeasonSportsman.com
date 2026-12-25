@@ -80,17 +80,37 @@ export const payments = {
 // Maps Sellbrite category paths to the store's menu. First match wins.
 // Anything that matches nothing keeps its Sellbrite path minus "Sporting Goods".
 export const categoryMap = [
+  // Exact Sellbrite/eBay paths first (prefix match, deeper levels kept as sub-categories).
   ['Sporting Goods > Hunting > Gun Parts', 'Gun Parts'],
   ['Sporting Goods > Hunting > Ammunition Reloading', 'Reloading'],
   ['Sporting Goods > Hunting > Reloading', 'Reloading'],
   ['Sporting Goods > Hunting > Gun Cleaning', 'Cleaning & Lube'],
   ['Sporting Goods > Hunting > Gun Accessories', 'Gun Accessories'],
   ['Sporting Goods > Hunting > Scopes, Optics & Lasers', 'Optics'],
+  ['Sporting Goods > Hunting > Holsters', 'Gun Accessories'],
+  // Then keyword rules for the many flat or channel-specific names in Sellbrite
+  // ("Reloading Equipment", "Grips/Pads/Stocks", "SportAndRecreationOther", ...).
+  [/\b(books?|dvds?|movies|software|decals?|shirts?|clothing|apparel|hats?|home & garden|business)\b/i, 'Other Gear'],
+  [/reload|bullet|primer|powder measure|case (trim|prep)|\bdies?\b|press/i, 'Reloading'],
+  [/clean|gun oil|lubric|solvent|\bbore\b/i, 'Cleaning & Lube'],
+  [/gun parts|^parts$|rear sight|front sight|barrel|choke|grip|stock|recoil pad|^magazines$|trigger|spring|weapons/i, 'Gun Parts'],
+  [/scope|optic|laser|sights|light|red dot|mount/i, 'Optics'],
+  [/holster|ammo (box|pouch|can)|safe|security|tactical|duty|shooting|gun case|sling|target/i, 'Gun Accessories'],
+  [/black powder|muzzleload|airgun|hunting|camping|hiking|outdoor|sportandrecreation|calls?\b|decoy/i, 'Hunting'],
   ['Sporting Goods > Hunting', 'Hunting'],
+  [/.*/, 'Other Gear'],
 ];
 
-// Top menu order. Categories not listed here come after, alphabetically.
-export const topCategories = ['Gun Parts', 'Reloading', 'Cleaning & Lube', 'Gun Accessories', 'Optics', 'Hunting'];
+// Brand spellings that should be merged. Different capitalisations ("GLOCK" / "Glock")
+// are merged automatically; list real aliases here. Key = spelling in Sellbrite.
+export const brandAliases = {
+  Lee: 'Lee Precision',
+  'MEC OUTDOORS': 'MEC',
+  'Thompson Center': 'Thompson/Center',
+  'Thompson/Center Arms': 'Thompson/Center',
+};
+
+export const topCategories = ['Gun Parts', 'Reloading', 'Cleaning & Lube', 'Gun Accessories', 'Optics', 'Hunting', 'Other Gear'];
 
 // Lifestyle imagery for the home and category pages only (never product pages).
 // Photos are free-licence Unsplash photos (https://unsplash.com/license: commercial use,

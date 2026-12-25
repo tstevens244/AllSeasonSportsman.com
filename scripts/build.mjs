@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { site, catalog as catalogCfg, shipping, californiaRule, categoryMap, topCategories, payments } from '../config/site.js';
+import { site, catalog as catalogCfg, shipping, californiaRule, categoryMap, topCategories, brandAliases, payments } from '../config/site.js';
 import { normalizeProduct, buildCategoryTree, slugify } from '../src/lib/catalog.js';
 import { parseFrontMatter, renderMarkdown } from '../src/lib/markdown.js';
 import * as T from '../src/templates/pages.js';
@@ -68,13 +68,26 @@ async function main() {
     .filter((p) => p.price > 0 && !seen.has(p.sku) && seen.add(p.sku));
   if (catalogCfg.hideOutOfStock) products = products.filter((p) => p.inStock);
 
+  // One spelling per brand: apply aliases, then use the most common capitalisation.
+  for (const p of products) if (brandAliases[p.brand]) p.brand = brandAliases[p.brand];
+  const spellings = new Map();
+  for (const p of products) {
+    if (!p.brand) continue;
+    const key = p.brand.toLowerCase();
+    const m = spellings.get(key) || new Map();
+    m.set(p.brand, (m.get(p.brand) || 0) + 1);
+    spellings.set(key, m);
+  }
+  const canonical = new Map([...spellings].map(([k, m]) => [k, [...m].sort((a, b) => b[1] - a[1] || (/[a-z]/.test(b[0]) ? 1 : -1))[0][0]]));
+  for (const p of products) if (p.brand) p.brand = canonical.get(p.brand.toLowerCase());
+
   const tree = buildCategoryTree(products);
   const topNodes = [...tree.children.values()].sort((a, b) => {
     const ia = topCategories.indexOf(a.name);
     const ib = topCategories.indexOf(b.name);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name);
   });
-  const nav = topNodes.map((n) => ({ name: n.name, url: n.url }));
+  const nav = topNodes.filter((n) => topCategories.includes(n.name)).map((n) => ({ name: n.name, url: n.url }));
 
   // Link each product to its category nodes for breadcrumbs.
   for (const p of products) {

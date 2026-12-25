@@ -17,20 +17,51 @@ export function compact(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function decodeEntities(str) {
+  return String(str || '')
+    .replace(/&gt;/g, '>')
+    .replace(/&lt;/g, '<')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * Maps a Sellbrite category to a store menu path.
+ * Rules are tried in order. A string rule matches a path prefix and keeps the rest as
+ * sub-categories. A RegExp rule is tested against the whole path; the last segment becomes
+ * the sub-category (unless it is the same as the target).
+ */
 export function mapCategory(path, categoryMap) {
-  const parts = String(path || '')
+  const parts = decodeEntities(path)
     .split('>')
     .map((p) => p.trim())
     .filter(Boolean);
   const joined = parts.join(' > ');
-  for (const [prefix, target] of categoryMap) {
-    if (joined === prefix || joined.startsWith(prefix + ' > ')) {
-      const rest = joined.slice(prefix.length).split('>').map((p) => p.trim()).filter(Boolean);
-      return [target, ...rest];
+  for (const [rule, target] of categoryMap) {
+    if (typeof rule === 'string') {
+      if (joined === rule || joined.startsWith(rule + ' > ')) {
+        const rest = joined.slice(rule.length).split('>').map((p) => p.trim()).filter(Boolean);
+        return [target, ...rest];
+      }
+    } else if (rule.test(joined || '(none)')) {
+      let leaf = parts[parts.length - 1] || '';
+      // Skip channel junk ("SportAndRecreationOther", "Other ...") and vague leaves.
+      if (!leaf || /other|^(parts|weapons)$/i.test(leaf) || /[a-z][A-Z]/.test(leaf)) return [target];
+      leaf = leaf.charAt(0).toUpperCase() + leaf.slice(1);
+      return leaf.toLowerCase() !== target.toLowerCase() ? [target, leaf] : [target];
     }
   }
   const trimmed = parts[0] === 'Sporting Goods' ? parts.slice(1) : parts;
   return trimmed.length ? trimmed : ['Other'];
+}
+
+/** Sellbrite names sometimes end in "~<SKU>" (an eBay listing habit). Drop it for display. */
+export function cleanName(name, sku) {
+  let n = decodeEntities(name).trim();
+  n = n.replace(/\s*~\s*[\w.-]+$/, '');
+  if (sku) n = n.replace(new RegExp(`\\s*[-~]\\s*${String(sku).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '');
+  return n.trim() || String(sku || '');
 }
 
 function toCents(v) {
@@ -49,13 +80,13 @@ function toList(v) {
  * copy: optional site-side copy for this SKU from data/copy/<SKU>.json.
  */
 export function normalizeProduct(raw, { categoryMap, californiaRule, copy }) {
-  const name = String(raw.name || raw.sku).trim();
+  const name = cleanName(raw.name || raw.sku, raw.sku);
   const categoryPath = mapCategory(raw.category_name, categoryMap);
   const features = toList(raw.features).filter((f) => f.trim());
   const product = {
     sku: String(raw.sku).trim(),
     name,
-    brand: String(raw.brand || '').trim(),
+    brand: decodeEntities(raw.brand).trim(),
     manufacturer: String(raw.manufacturer || '').trim(),
     modelNumber: String(raw.model_number || '').trim(),
     upc: /^\d{8,14}$/.test(String(raw.upc || '').trim()) ? String(raw.upc).trim() : '',
