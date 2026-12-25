@@ -40,7 +40,7 @@ npm run dev            # http://localhost:8788 with the Functions and local data
 
 ## Product data
 
-* `npm run sync` pulls products and stock from the Sellbrite API into `data/products.json`. It **only sends GET requests**; never add writes to it. It needs `SELLBRITE_TOKEN` and `SELLBRITE_SECRET` in `.dev.vars` (local, git-ignored) or as GitHub repository secrets. Without them the build uses `data/sample-products.json` (24 made-up products).
+* `npm run sync` pulls products and stock from the Sellbrite API into `data/products.json`. It **only sends GET requests**; never add writes to it. It needs `SELLBRITE_TOKEN` and `SELLBRITE_SECRET` in `.dev.vars` (local, git-ignored) or as Cloudflare Pages secrets. `npm run build` runs the sync first, so every Cloudflare build pulls fresh data; if Sellbrite fails, the build fails and the last good version stays live. `npm run build:offline` skips the sync. Without the keys the build uses `data/sample-products.json` (24 made-up products).
 * `data/products.json` is git-ignored because this repo is public.
 * Category paths from Sellbrite (e.g. `Sporting Goods > Hunting > Gun Parts > Pistol`) become menus and breadcrumbs through `categoryMap` in `config/site.js`.
 * Product photos come straight from Sellbrite's image CDN. Products with no photo get a placeholder.
@@ -51,10 +51,10 @@ Sellbrite descriptions are thin, so the site can use its own copy from `data/cop
 
 ## Deploying (first time)
 
-1. Create a Cloudflare account and a Pages project named `allseasonsportsman` (Direct Upload).
-2. `npx wrangler d1 create allseasonsportsman`, put the id in `wrangler.toml`, then `npx wrangler d1 execute allseasonsportsman --remote --file=schema.sql`.
-3. In the Pages project settings, bind the D1 database as `DB`, and add secrets: `ADMIN_TOKEN` (long random string), optionally `ORDER_NOTIFY_WEBHOOK` (Discord/Slack/ntfy URL for new-order alerts).
-4. In GitHub, add repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SELLBRITE_TOKEN`, `SELLBRITE_SECRET`. The workflow in `.github/workflows/deploy.yml` then builds and deploys on every push to `main` and every morning.
+1. Done 2026-12-20: Pages project `allseasonsportsman` is connected to this repo (Git integration). Build command `npm run build`, output `dist`. Every push deploys; https://allseasonsportsman.pages.dev is the preview address (not indexed, see `public/_headers`).
+2. Sellbrite: in Cloudflare, Workers & Pages > allseasonsportsman > Settings > Variables and Secrets, add secrets `SELLBRITE_TOKEN` and `SELLBRITE_SECRET` (from Sellbrite > Settings > API), then retry the latest deployment.
+3. Stock refresh: in Cloudflare, Settings > Builds > Deploy hooks, create a hook; save its URL as the GitHub repository secret `CF_PAGES_DEPLOY_HOOK`. `.github/workflows/deploy.yml` pings it every 3 hours (once the workflow is on `main`).
+4. Database: `npx wrangler d1 create allseasonsportsman`, put the id in `wrangler.toml` and uncomment the block, then `npx wrangler d1 execute allseasonsportsman --remote --file=schema.sql`. Add secrets `ADMIN_TOKEN` (long random string) and optionally `ORDER_NOTIFY_WEBHOOK`.
 5. Point the domain at the Pages project (Cloudflare DNS), then submit `https://allseasonsportsman.com/sitemap.xml` to Google Search Console.
 
 ## Orders

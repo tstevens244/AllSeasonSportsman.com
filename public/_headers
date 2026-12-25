@@ -19,3 +19,11 @@
 /admin/*
   X-Robots-Tag: noindex
   Cache-Control: no-store
+
+# The *.pages.dev preview address must not be indexed, or Google will treat it as a copy
+# of the real domain later. Only the custom domain should be indexed.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
