@@ -66,7 +66,7 @@ Reading is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pag
 1. Done 2026-12-20: Pages project `allseasonsportsman` is connected to this repo (Git integration). Build command `npm run build`, output `dist`. Every push deploys; https://allseasonsportsman.pages.dev is the preview address (not indexed, see `public/_headers`).
 2. Sellbrite: in Cloudflare, Workers & Pages > allseasonsportsman > Settings > Variables and Secrets, add secrets `SELLBRITE_TOKEN` and `SELLBRITE_SECRET` (from Sellbrite > Settings > API), then retry the latest deployment.
 3. Stock refresh: in Cloudflare, Settings > Builds > Deploy hooks, create a hook; save its URL as the GitHub repository secret `CF_PAGES_DEPLOY_HOOK`. `.github/workflows/deploy.yml` pings it every 3 hours (once the workflow is on `main`).
-4. Database: `npx wrangler d1 create allseasonsportsman`, put the id in `wrangler.toml` and uncomment the block, then `npx wrangler d1 execute allseasonsportsman --remote --file=schema.sql`. Add secrets `ADMIN_TOKEN` (long random string) and optionally `ORDER_NOTIFY_WEBHOOK`.
+4. Database: done 2026-12-25. D1 database `allseasonsportsman` is bound as `DB` in `wrangler.toml`. After changing `schema.sql`, run it in Cloudflare under D1 > allseasonsportsman > Console (or `npx wrangler d1 execute allseasonsportsman --remote --file=schema.sql`). Before taking orders, add secrets `ADMIN_TOKEN` (long random string) and optionally `ORDER_NOTIFY_WEBHOOK`.
 5. Point the domain at the Pages project (Cloudflare DNS), then submit `https://allseasonsportsman.com/sitemap.xml` to Google Search Console.
 
 ## Orders

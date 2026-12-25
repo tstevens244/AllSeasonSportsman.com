@@ -29,7 +29,7 @@ export async function verifyPassword(password, stored) {
   return diff === 0;
 }
 
-async function sha256(s) {
+export async function sha256(s) {
   return b64(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 }
 

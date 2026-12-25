@@ -30,3 +30,12 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS orders_email ON orders(email);
+
+-- Recent failed sign-ins and sign-ups, for rate limiting (functions/_lib/throttle.js).
+-- Keys are hashed, and rows are deleted after a day.
+CREATE TABLE IF NOT EXISTS attempts (
+  key TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS attempts_key ON attempts(key, at);
+CREATE INDEX IF NOT EXISTS attempts_at ON attempts(at);
