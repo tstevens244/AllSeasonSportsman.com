@@ -18,3 +18,5 @@ function apply() {
   grid.append(...sorted);
 }
 [stock, brand, sort].forEach((el) => el && el.addEventListener('change', apply));
+// Live stock can change which cards count as in stock.
+document.addEventListener('stock:change', () => { if (stock && stock.checked) apply(); });

@@ -2,6 +2,9 @@
 import { cartCount } from './cart.js';
 import { search } from './search.js';
 import { esc, money, PLACEHOLDER } from './util.js';
+import { refreshPageStock } from './stock.js';
+
+refreshPageStock();
 
 function updateBadge() {
   for (const el of document.querySelectorAll('[data-cart-count]')) el.textContent = cartCount();

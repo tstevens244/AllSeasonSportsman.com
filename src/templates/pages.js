@@ -10,15 +10,19 @@ function shipWindow() {
   return `Ships in ${catalogCfg.handlingDays} business day${catalogCfg.handlingDays === 1 ? '' : 's'}. ${std.label}: ${std.minDays}–${std.maxDays} business days.`;
 }
 
+// The page shows the stock from build time; /js/stock.js swaps in live numbers on load.
 function stockBadge(p) {
-  if (!p.inStock) return '<span class="stock stock-out">Out of stock</span>';
-  if (p.qty <= 3) return `<span class="stock stock-low">Only ${p.qty} left</span>`;
-  return '<span class="stock stock-in">In stock</span>';
+  const inner = !p.inStock
+    ? '<span class="stock stock-out">Out of stock</span>'
+    : p.qty <= 3
+      ? `<span class="stock stock-low">Only ${p.qty} left</span>`
+      : '<span class="stock stock-in">In stock</span>';
+  return `<span data-stock-sku="${esc(p.sku)}">${inner}</span>`;
 }
 
 export function productCard(p) {
   const img = p.images[0] || PLACEHOLDER_IMG;
-  return `<li class="card" data-brand="${esc(p.brand)}" data-instock="${p.inStock ? 1 : 0}" data-price="${p.price}" data-name="${esc(p.name.toLowerCase())}">
+  return `<li class="card" data-sku="${esc(p.sku)}" data-brand="${esc(p.brand)}" data-instock="${p.inStock ? 1 : 0}" data-price="${p.price}" data-name="${esc(p.name.toLowerCase())}">
   <a href="${p.url}">
     <img src="${esc(img)}" alt="${esc(p.name)}" width="300" height="300" loading="lazy" decoding="async">
     <span class="card-name">${esc(p.name)}</span>
@@ -205,13 +209,13 @@ export function productPage({ nav, p, related }) {
     ['Fits', p.fits.join(', ')],
   ].filter(([, v]) => v);
 
-  const buyBox = p.inStock
-    ? `<form class="buy" novalidate data-add-to-cart data-sku="${esc(p.sku)}" data-max="${p.qty}">
+  // Both are rendered so live stock (/js/stock.js) can switch between them.
+  const buyBox = `<form class="buy" novalidate data-add-to-cart data-sku="${esc(p.sku)}" data-max="${p.qty}"${p.inStock ? '' : ' hidden'}>
         <label for="qty">Qty</label>
-        <input id="qty" name="qty" type="number" min="1" max="${p.qty}" value="1" inputmode="numeric">
+        <input id="qty" name="qty" type="number" min="1" max="${Math.max(1, p.qty)}" value="1" inputmode="numeric">
         <button class="btn btn-orange btn-big" type="submit">Add to cart</button>
-      </form>`
-    : `<p class="oos-note">This item is out of stock. We don't take backorders, so check back or <a href="/contact/">ask us</a> when it's coming back.</p>`;
+      </form>
+      <p class="oos-note" data-oos-note${p.inStock ? ' hidden' : ''}>This item is out of stock. We don't take backorders, so check back or <a href="/contact/">ask us</a> when it's coming back.</p>`;
 
   const body = `
 <div class="wrap product">

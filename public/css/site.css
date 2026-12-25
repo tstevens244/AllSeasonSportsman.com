@@ -269,3 +269,6 @@ h2 { font-size: 1.6rem; line-height: 1.1; margin: 1.6em 0 .6em; text-transform: 
   .row3 { grid-template-columns: 1fr 1fr; }
   .row3 label:first-child { grid-column: 1 / -1; }
 }
+
+/* Live stock toggles elements with the hidden attribute; keep it stronger than display rules. */
+[hidden] { display: none !important; }

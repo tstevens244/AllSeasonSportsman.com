@@ -1,5 +1,6 @@
 // Cart lives in localStorage as [{ sku, qty }]. Prices and stock always come from
-// /data/catalog.json (and are re-checked by the server at checkout).
+// /data/catalog.json plus live stock from /api/stock (and are re-checked against
+// Sellbrite by the server at checkout).
 const KEY = 'ass-cart-v1';
 
 export function getCart() {
@@ -30,8 +31,18 @@ export function cartCount() {
   return getCart().reduce((n, i) => n + i.qty, 0);
 }
 
+import { liveStock } from './stock.js';
+
+// Catalog with live stock laid over the build-time numbers for the SKUs in the cart.
 let catalogPromise;
 export function loadCatalog() {
-  catalogPromise ||= fetch('/data/catalog.json').then((r) => r.json());
+  catalogPromise ||= fetch('/data/catalog.json')
+    .then((r) => r.json())
+    .then(async (cat) => {
+      const skus = getCart().map((i) => i.sku).filter((s) => cat[s]);
+      const live = skus.length ? await liveStock(skus) : null;
+      if (live) for (const [s, q] of Object.entries(live)) cat[s] = { ...cat[s], qty: q };
+      return cat;
+    });
   return catalogPromise;
 }

@@ -4,9 +4,9 @@ const form = document.querySelector('[data-add-to-cart]');
 const msg = document.querySelector('[data-cart-msg]');
 if (form) {
   const sku = form.dataset.sku;
-  const max = Number(form.dataset.max);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    const max = Number(form.dataset.max); // live stock may have updated it
     const want = Math.max(1, Math.floor(Number(form.qty.value) || 1));
     const already = (getCart().find((i) => i.sku === sku) || {}).qty || 0;
     const now = addToCart(sku, want, max);

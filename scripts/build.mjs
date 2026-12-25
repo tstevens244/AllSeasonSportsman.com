@@ -201,6 +201,12 @@ async function main() {
   const cat = {};
   for (const p of products) cat[p.sku] = { sku: p.sku, name: p.name, price: p.price, qty: p.qty, noCA: p.noCA, url: p.url, image: p.images[0] || '', weightLb: p.weightLb, brand: p.brand };
   await write('/data/catalog.json', JSON.stringify(cat));
+  // When this stock snapshot was taken, so /api/stock can ask Sellbrite for changes since then.
+  let syncedAt = null;
+  if (existsSync(join(ROOT, 'data/products.json')) && existsSync(join(ROOT, 'data/sync-meta.json'))) {
+    try { syncedAt = JSON.parse(await readFile(join(ROOT, 'data/sync-meta.json'), 'utf8')).syncedAt; } catch {}
+  }
+  await write('/data/stock-meta.json', JSON.stringify({ syncedAt }));
 
   // Public store settings for the browser.
   await write(

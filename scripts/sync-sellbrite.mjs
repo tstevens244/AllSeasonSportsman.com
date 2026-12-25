@@ -20,6 +20,7 @@ const BASE = 'https://api.sellbrite.com/v1';
 const PAGE_SIZE = 100;
 const PACE_MS = 1600;
 const OUT = new URL('../data/products.json', import.meta.url);
+const META = new URL('../data/sync-meta.json', import.meta.url);
 
 async function loadDevVars() {
   const file = new URL('../.dev.vars', import.meta.url);
@@ -80,6 +81,9 @@ async function main() {
   }
   const auth = 'Basic ' + Buffer.from(`${SELLBRITE_TOKEN}:${SELLBRITE_SECRET}`).toString('base64');
 
+  // Taken before any request, so the live stock check (functions/_lib/stock.js) asks
+  // Sellbrite for every change from this moment on and nothing slips between the two.
+  const syncedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const products = await getAll('/products', auth);
   await sleep(PACE_MS);
   const inventory = await getAll('/inventory', auth);
@@ -116,6 +120,7 @@ async function main() {
     }));
 
   await writeFile(OUT, JSON.stringify(out, null, 1));
+  await writeFile(META, JSON.stringify({ syncedAt }));
   console.log(`Wrote ${out.length} products to data/products.json`);
 }
 

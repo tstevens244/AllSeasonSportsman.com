@@ -3,6 +3,7 @@ import { shipping, catalog as catalogCfg, payments } from '../../../config/site.
 import { quoteCart } from '../../../src/lib/rules.js';
 import { json, readJson, handle, randomId, orderNumber } from '../../_lib/http.js';
 import { loadCatalog } from '../../_lib/catalog.js';
+import { exactStock } from '../../_lib/stock.js';
 import { currentUser, normalizeEmail, validEmail } from '../../_lib/auth.js';
 import { notifyNewOrder } from '../../_lib/notify.js';
 
@@ -32,6 +33,15 @@ export const onRequestPost = handle(async (context) => {
   const items = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
 
   const catalog = await loadCatalog(context);
+  // Check every item against Sellbrite right now, not the build snapshot. If Sellbrite
+  // can't be reached, refuse the order rather than risk selling stock we don't have.
+  try {
+    const live = await exactStock(env, items.map((i) => String(i && i.sku)).filter((s) => catalog[s]));
+    for (const [sku, qty] of Object.entries(live)) catalog[sku] = { ...catalog[sku], qty };
+  } catch (err) {
+    console.error('exact stock check failed:', err.message);
+    return json({ error: "We couldn't confirm stock just now. Please try again in a minute." }, 503);
+  }
   const quote = quoteCart(items, catalog, address, String(body.method || ''), { shipping, allowBackorders: catalogCfg.allowBackorders });
   if (!body.method) quote.errors.push({ code: 'method', message: 'Please choose a shipping method.' });
   errors.push(...quote.errors);

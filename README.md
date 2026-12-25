@@ -49,6 +49,18 @@ npm run dev            # http://localhost:8788 with the Functions and local data
 
 Sellbrite descriptions are thin, so the site can use its own copy from `data/copy/<SKU>.json`. `npm run copy -- --limit 25` writes these with Claude (needs `ant auth login` or `ANTHROPIC_API_KEY`; about a cent per product). It never overwrites a file, so edits are safe. Every generated file says `"reviewed": false` until someone checks it. The prompt tells Claude not to invent fitment or specs.
 
+## Live stock
+
+Stock on the site is never more than about a minute behind Sellbrite, without rebuilding:
+
+* The build bakes each SKU's stock into the pages and `/data/catalog.json`, and records when it was pulled in `/data/stock-meta.json`.
+* `GET /api/stock?skus=A,B` (`functions/_lib/stock.js`) asks Sellbrite only for inventory changed since that pull (`GET /inventory?updated_at_min=...`, usually one request), lays it over the snapshot and caches the answer for 60 seconds. `/js/stock.js` calls it on every page load and updates the badges, the buy box and the cart.
+* When an order is placed, the server asks Sellbrite for each item's exact stock (`GET /inventory?sku=...`, no cache) and refuses the order if Sellbrite can't be reached.
+
+All of it is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pages secrets as the build. A rebuild every few hours keeps the "changed since" list short.
+
+**Still open:** when the site sells an item, Sellbrite (and so eBay, Amazon and Walmart) has to learn about it, or the other channels can sell the same unit. That needs orders sent to Veeqo or Sellbrite, and is a decision for the owner before orders are unlocked.
+
 ## Deploying (first time)
 
 1. Done 2026-12-20: Pages project `allseasonsportsman` is connected to this repo (Git integration). Build command `npm run build`, output `dist`. Every push deploys; https://allseasonsportsman.pages.dev is the preview address (not indexed, see `public/_headers`).
