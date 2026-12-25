@@ -4,7 +4,8 @@ import { formatPrice } from '../../src/lib/rules.js';
 
 export async function notifyNewOrder(env, order) {
   if (!env.ORDER_NOTIFY_WEBHOOK) return;
-  const text = `New ${order.status === 'awaiting_payment' ? 'order request (send payment link)' : 'order'} ${order.id}: ${formatPrice(order.total)} from ${order.email}, ${order.lines.length} item(s), ship to ${order.address.state}.`;
+  const text = `New ${order.status === 'awaiting_payment' ? 'order request (send payment link)' : 'order'} ${order.id}: ${formatPrice(order.total)} from ${order.email}, ${order.lines.length} item(s), ship to ${order.address.state}.`
+    + (order.stockSync && order.stockSync.ok === false ? ` WARNING: could not lower stock in Sellbrite (${order.stockSync.error}). Lower it by hand now.` : '');
   try {
     await fetch(env.ORDER_NOTIFY_WEBHOOK, {
       method: 'POST',

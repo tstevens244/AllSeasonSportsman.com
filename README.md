@@ -57,9 +57,9 @@ Stock on the site is never more than about a minute behind Sellbrite, without re
 * `GET /api/stock?skus=A,B` (`functions/_lib/stock.js`) asks Sellbrite only for inventory changed since that pull (`GET /inventory?updated_at_min=...`, usually one request), lays it over the snapshot and caches the answer for 60 seconds. `/js/stock.js` calls it on every page load and updates the badges, the buy box and the cart.
 * When an order is placed, the server asks Sellbrite for each item's exact stock (`GET /inventory?sku=...`, no cache) and refuses the order if Sellbrite can't be reached.
 
-All of it is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pages secrets as the build. A rebuild every few hours keeps the "changed since" list short.
+Reading is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pages secrets as the build. A rebuild every few hours keeps the "changed since" list short.
 
-**Still open:** when the site sells an item, Sellbrite (and so eBay, Amazon and Walmart) has to learn about it, or the other channels can sell the same unit. That needs orders sent to Veeqo or Sellbrite, and is a decision for the owner before orders are unlocked.
+**Website sales lower stock in Sellbrite** (owner's decision, 2026-12-25), so eBay, Amazon and Walmart don't sell the same unit. Sellbrite holds the stock and Veeqo only receives orders, so Veeqo can't do it. Right after an order is saved, `functions/_lib/sellbrite-stock-write.js` reads each sold SKU's count and sets `available` to that minus the quantity sold (`PUT /inventory`). It is the only write the site makes to Sellbrite: one field, only the SKUs on the order. If it fails, the order is flagged and the order alert says to fix it by hand. Turn it off with `stockWriteBack.enabled` in `config/site.js`. Set `SELLBRITE_WAREHOUSE_UUID` if Sellbrite ever has more than one warehouse.
 
 ## Deploying (first time)
 
