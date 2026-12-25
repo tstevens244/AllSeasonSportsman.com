@@ -4,7 +4,6 @@ import { quoteCart } from '../../../src/lib/rules.js';
 import { json, readJson, handle, randomId, orderNumber } from '../../_lib/http.js';
 import { loadCatalog } from '../../_lib/catalog.js';
 import { exactStock } from '../../_lib/stock.js';
-import { adjustSellbriteStock } from '../../_lib/sellbrite-stock-write.js';
 import { currentUser, normalizeEmail, validEmail } from '../../_lib/auth.js';
 import { notifyNewOrder } from '../../_lib/notify.js';
 
@@ -71,19 +70,9 @@ export const onRequestPost = handle(async (context) => {
     .bind(order.id, order.viewToken, user ? user.id : null, email, order.status, order.total, JSON.stringify(order), now, now)
     .run();
 
-  // Lower the sold items' stock in Sellbrite right away, so eBay and Amazon can't sell
-  // the same units. If it fails, the order is flagged and the shop is told to fix it by hand.
-  context.waitUntil(
-    adjustSellbriteStock(env, order.lines, order.id, -1)
-      .then((r) => ({ ...r, ok: true }))
-      .catch((err) => ({ ok: false, error: err.message }))
-      .then(async (stockSync) => {
-        order.stockSync = { ...stockSync, at: new Date().toISOString() };
-        await env.DB.prepare('UPDATE orders SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(order), order.stockSync.at, order.id).run();
-        await notifyNewOrder(env, order);
-      })
-  );
-  // Payment goes here once a processor is chosen. After it succeeds, set status to
-  // 'paid' and call sendOrderToVeeqo(env, order) from functions/_lib/veeqo.js.
+  context.waitUntil(notifyNewOrder(env, order));
+  // Stock is lowered in Sellbrite only once the order is PAID (Tyler's choice): see
+  // markOrderPaid() in functions/_lib/order-paid.js. A payment processor's webhook, or
+  // the shop via POST /api/admin/order-paid for emailed payment links, calls it.
   return json({ order: { id: order.id, viewToken: order.viewToken, status: order.status } }, 201);
 });

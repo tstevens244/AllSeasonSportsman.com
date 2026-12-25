@@ -35,3 +35,23 @@ test('does nothing without keys', async () => {
   assert.deepEqual(await adjustSellbriteStock({}, [{ sku: 'A', qty: 1 }], 'X'), { skipped: 'Sellbrite keys not set' });
   assert.equal(calls.length, 0);
 });
+
+test('markOrderPaid lowers stock once, even if called twice', async () => {
+  const { markOrderPaid } = await import('../functions/_lib/order-paid.js');
+  const calls = fake({ A: 4 });
+  const db = { status: 'awaiting_payment', data: JSON.stringify({ id: 'AS-1', lines: [{ sku: 'A', qty: 1 }] }) };
+  const DB = {
+    prepare: (sql) => ({
+      bind: (...a) => ({
+        first: async () => ({ ...db }),
+        run: async () => { if (sql.startsWith('UPDATE')) { db.status = a[0]; db.data = a[1]; } },
+      }),
+    }),
+  };
+  const e = { ...env, DB };
+  const r1 = await markOrderPaid(e, 'AS-1');
+  assert.equal(r1.order.status, 'paid');
+  assert.deepEqual(r1.order.stockSync.done, [{ sku: 'A', from: 4, to: 3 }]);
+  await markOrderPaid(e, 'AS-1');
+  assert.equal(calls.filter((c) => c.method === 'PUT').length, 1);
+});

@@ -77,7 +77,7 @@ export const payments = {
   lockedMessage: "We're not taking online orders just yet. Your cart is saved, and ordering opens soon. Need a part now? Email us and we'll help.",
 };
 
-// When the site takes an order, lower each sold item's available count in Sellbrite so
+// When a website order is paid, lower each sold item's available count in Sellbrite so
 // eBay/Amazon/Walmart stay accurate (Tyler, 2026-12-25). This is the only write the site
 // makes to Sellbrite: functions/_lib/sellbrite-stock-write.js. Set false to stop it.
 export const stockWriteBack = { enabled: true };

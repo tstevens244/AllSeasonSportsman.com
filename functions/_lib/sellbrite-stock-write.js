@@ -1,6 +1,6 @@
 // The ONE write the site makes to Sellbrite (Tyler's decision, 2026-12-25).
 //
-// After the site takes an order, lower the `available` count of each sold SKU in
+// When a website order is PAID (see ./order-paid.js), lower the `available` count of each sold SKU in
 // Sellbrite so eBay, Amazon and Walmart stop offering units we no longer have.
 // Veeqo can't do this for us: Sellbrite holds the stock and Veeqo only receives orders.
 //
