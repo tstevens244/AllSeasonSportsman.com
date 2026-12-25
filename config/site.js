@@ -106,6 +106,7 @@ export const categoryMap = [
 export const brandAliases = {
   Lee: 'Lee Precision',
   'MEC OUTDOORS': 'MEC',
+  'Frog Lube': 'FrogLube',
   'Thompson Center': 'Thompson/Center',
   'Thompson/Center Arms': 'Thompson/Center',
 };
