@@ -4,6 +4,10 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+# Styles and scripts in a folder named after their contents, so they never change.
+/v/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /css/*
   Cache-Control: public, max-age=86400
 

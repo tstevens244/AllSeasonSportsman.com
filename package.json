@@ -7,7 +7,8 @@
   "scripts": {
     "sync": "node scripts/sync-sellbrite.mjs",
     "copy": "node scripts/write-copy.mjs",
-    "build": "node scripts/sync-sellbrite.mjs && node scripts/build.mjs",
+    "build": "node scripts/sync-sellbrite.mjs && node scripts/test-copy-data.mjs && node scripts/build.mjs",
+    "shelves": "node scripts/shelves.mjs",
     "serve": "node scripts/serve.mjs",
     "dev": "npm run build:offline && wrangler pages dev",
     "db:init": "wrangler d1 execute allseasonsportsman --local --file=schema.sql",

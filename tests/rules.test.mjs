@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeNoCA, quoteCart, normalizeState } from '../src/lib/rules.js';
-import { normalizeProduct, mapCategory, slugify, cleanName } from '../src/lib/catalog.js';
-import { shipping, californiaRule, categoryMap } from '../config/site.js';
+import { normalizeProduct, slugify, cleanName } from '../src/lib/catalog.js';
+import { shipping, californiaRule } from '../config/site.js';
 import { buildVeeqoOrder } from '../functions/_lib/veeqo.js';
 
 const opts = { shipping, allowBackorders: false };
@@ -57,20 +57,6 @@ test('unknown SKUs and non-US addresses are refused', () => {
   assert.equal(quoteCart([{ sku: 'A', qty: 1 }], catalog, { state: 'ON', country: 'CA' }, 'standard', opts).errors[0].code, 'country');
 });
 
-test('Sellbrite category paths map to store menus', () => {
-  assert.deepEqual(mapCategory('Sporting Goods > Hunting > Gun Parts > Pistol', categoryMap), ['Gun Parts', 'Pistol']);
-  assert.deepEqual(mapCategory('Sporting Goods > Hunting > Gun Cleaning > Lubricants', categoryMap), ['Cleaning & Lube', 'Lubricants']);
-  assert.deepEqual(mapCategory('Reloading Equipment', categoryMap), ['Reloading', 'Reloading Equipment']);
-  assert.deepEqual(mapCategory('Sporting Goods &gt; Hunting &gt; Reloading Equipment &gt; Other', categoryMap)[0], 'Reloading');
-  assert.deepEqual(mapCategory('Books & Magazines', categoryMap), ['Other Gear', 'Books & Magazines']);
-  assert.deepEqual(mapCategory('Grips/Pads/Stocks', categoryMap), ['Gun Parts', 'Grips/Pads/Stocks']);
-  assert.deepEqual(mapCategory('Rear Sight', categoryMap), ['Gun Parts', 'Rear Sight']);
-  assert.deepEqual(mapCategory('Scope Mounts', categoryMap), ['Optics', 'Scope Mounts']);
-  assert.deepEqual(mapCategory('Black Powder Accessories', categoryMap), ['Hunting', 'Black Powder Accessories']);
-  assert.deepEqual(mapCategory('Other', categoryMap), ['Other Gear']);
-  assert.deepEqual(mapCategory('', categoryMap), ['Other Gear']);
-});
-
 test('Sellbrite names lose the trailing ~SKU', () => {
   assert.equal(cleanName('Wilson Combat 1911 Firing Pin Return Spring, Extra Power~26', '26'), 'Wilson Combat 1911 Firing Pin Return Spring, Extra Power');
   assert.equal(cleanName('Glock 19 Spring', 'G19'), 'Glock 19 Spring');
@@ -79,7 +65,7 @@ test('Sellbrite names lose the trailing ~SKU', () => {
 test('normalizeProduct reads Sellbrite-shaped records', () => {
   const p = normalizeProduct(
     { sku: 'WC-1', name: 'Wilson Combat Thing', brand: 'Wilson Combat', price: '44.95', available: '3', category_name: 'Sporting Goods > Hunting > Gun Parts > Pistol', condition: 'Used - Good', image_list: 'https://images.sellbrite.com/a.jpg,https://images.sellbrite.com/b.jpg' },
-    { categoryMap, californiaRule }
+    { californiaRule }
   );
   assert.equal(p.price, 4495);
   assert.equal(p.qty, 3);
@@ -89,6 +75,14 @@ test('normalizeProduct reads Sellbrite-shaped records', () => {
   assert.equal(p.url, '/p/wilson-combat-thing-wc-1/');
   assert.equal(normalizeState(' ca '), 'CA');
   assert.equal(slugify("Hoppe's No. 9 & Oil"), 'hoppes-no-9-and-oil');
+});
+
+test('"Does not apply" is not a model number', () => {
+  const model = (model_number) => normalizeProduct({ sku: 'A1', name: 'Part', price: '1.00', model_number }, { californiaRule }).modelNumber;
+  assert.equal(model('Does Not Apply'), '');
+  assert.equal(model("Doesn't apply"), '');
+  assert.equal(model('N/A'), '');
+  assert.equal(model(' SP07496 '), 'SP07496');
 });
 
 test('Veeqo order body has the fields Veeqo needs', () => {

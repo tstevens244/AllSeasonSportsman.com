@@ -3,6 +3,10 @@ import { site, shareImage } from '../../config/site.js';
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+// Where the pages get their styles and scripts: "" or a folder like /v/1a2b3c4d5e.
+let assets = '';
+export const useAssets = (folder) => { assets = folder; };
+
 /** JSON for <script type="application/ld+json">, safe against </script> in data. */
 export const jsonLd = (obj) =>
   `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
@@ -49,19 +53,39 @@ export function shareTags(opts) {
     .join('\n');
 }
 
+// Lets photos slide from one page to the next (see "view-transition" in site.css). It has to
+// be in the page itself: Chrome often decides before it has read a separate stylesheet.
+const TRANSITIONS = '<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>';
+
+// Browsers that support it load the next page while the pointer is still on its link, so
+// moving around the store feels instant. Pages that depend on the shopper are left out.
+const PRERENDER = `<script type="speculationrules">${JSON.stringify({
+  prerender: [
+    {
+      where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/cart/*', '/checkout/*', '/account/*', '/order/*', '/search/*', '/admin/*', '/api/*'] } }] },
+      eagerness: 'moderate',
+    },
+  ],
+})}</script>`;
+
 /**
  * Wraps page content in the shared header/footer.
- * opts: { title, description, path, body, head, nav, noindex, ogType, ogImage, scripts }
+ * opts: { title, description, path, body, head, nav, menu, section, noindex, ogType, ogImage, scripts }
+ * menu: false leaves out the row of sections (the home page already shows them all).
+ * section: address of the section a product belongs to, to mark it in that row.
  */
 export function layout(opts) {
   const canonical = site.url + opts.path;
   const title = opts.title.length > 70 ? opts.title.slice(0, 67).trimEnd() + '…' : opts.title;
   const nav = opts.nav || [];
+  const menu = opts.menu !== false;
+  const here = (url) => (opts.path.startsWith(url) || opts.section === url ? ' class="here"' : '');
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${TRANSITIONS}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(opts.description)}">
 <link rel="canonical" href="${esc(canonical)}">
@@ -75,14 +99,15 @@ ${shareTags(opts)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="${assets}/css/site.css">
+${PRERENDER}
 ${opts.head || ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="topbar">Free shipping on every order · Real parts, fair prices · Ships fast from our shop</div>
+<div class="topbar">Free shipping on every order<span> · Real parts, fair prices · Ships fast from our shop</span></div>
 <header class="site-header">
-  <div class="wrap header-row">
+  <div class="wrap wide header-row">
     <a class="logo" href="/" aria-label="${esc(site.name)} home">
       <img src="/img/logo.svg" alt="${esc(site.name)}" width="168" height="48">
     </a>
@@ -97,9 +122,13 @@ ${opts.head || ''}
       <a href="/cart/" class="cart-link">Cart <span class="cart-count" data-cart-count>0</span></a>
     </nav>
   </div>
-  <nav class="cat-nav" aria-label="Categories">
-    <div class="wrap"><ul>${nav.map((c) => `<li><a href="${esc(c.url)}">${esc(c.name)}</a></li>`).join('')}<li><a href="/guides/">Guides</a></li></ul></div>
-  </nav>
+  ${
+    menu
+      ? `<nav class="cat-nav" aria-label="Sections">
+    <div class="wrap wide"><ul><li class="by-gun"><a href="/for/"${here('/for/')}>By gun or caliber</a></li>${nav.map((c) => `<li><a href="${esc(c.url)}" data-menu="${esc(c.url)}"${here(c.url)}>${esc(c.name)}</a></li>`).join('')}<li><a href="/guides/"${here('/guides/')}>Guides</a></li></ul></div>
+  </nav>`
+      : ''
+  }
 </header>
 <main id="main">
 ${opts.body}
@@ -113,7 +142,7 @@ ${opts.body}
     </div>
     <div>
       <p class="footer-h">Shop</p>
-      <ul>${nav.map((c) => `<li><a href="${esc(c.url)}">${esc(c.name)}</a></li>`).join('')}</ul>
+      <ul>${nav.map((c) => `<li><a href="${esc(c.url)}">${esc(c.name)}</a></li>`).join('')}<li><a href="/for/">By gun or caliber</a></li><li><a href="/brands/">By brand</a></li></ul>
     </div>
     <div>
       <p class="footer-h">Help</p>
@@ -132,8 +161,8 @@ ${opts.body}
   </div>
   <p class="wrap fine">© ${new Date().getFullYear()} ${esc(site.legalName)}. All rights reserved.</p>
 </footer>
-<script type="module" src="/js/site.js"></script>
-${(opts.scripts || []).map((s) => `<script type="module" src="${esc(s)}"></script>`).join('\n')}
+<script type="module" src="${assets}/js/site.js"></script>
+${(opts.scripts || []).map((s) => `<script type="module" src="${esc(assets + s)}"></script>`).join('\n')}
 </body>
 </html>
 `;

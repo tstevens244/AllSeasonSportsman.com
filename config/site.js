@@ -82,30 +82,6 @@ export const payments = {
 // makes to Sellbrite: functions/_lib/sellbrite-stock-write.js. Set false to stop it.
 export const stockWriteBack = { enabled: true };
 
-// Maps Sellbrite category paths to the store's menu. First match wins.
-// Anything that matches nothing keeps its Sellbrite path minus "Sporting Goods".
-export const categoryMap = [
-  // Exact Sellbrite/eBay paths first (prefix match, deeper levels kept as sub-categories).
-  ['Sporting Goods > Hunting > Gun Parts', 'Gun Parts'],
-  ['Sporting Goods > Hunting > Ammunition Reloading', 'Reloading'],
-  ['Sporting Goods > Hunting > Reloading', 'Reloading'],
-  ['Sporting Goods > Hunting > Gun Cleaning', 'Cleaning & Lube'],
-  ['Sporting Goods > Hunting > Gun Accessories', 'Gun Accessories'],
-  ['Sporting Goods > Hunting > Scopes, Optics & Lasers', 'Optics'],
-  ['Sporting Goods > Hunting > Holsters', 'Gun Accessories'],
-  // Then keyword rules for the many flat or channel-specific names in Sellbrite
-  // ("Reloading Equipment", "Grips/Pads/Stocks", "SportAndRecreationOther", ...).
-  [/\b(books?|dvds?|movies|software|decals?|shirts?|clothing|apparel|hats?|home & garden|business)\b/i, 'Other Gear'],
-  [/reload|bullet|primer|powder measure|case (trim|prep)|\bdies?\b|press/i, 'Reloading'],
-  [/clean|gun oil|lubric|solvent|\bbore\b/i, 'Cleaning & Lube'],
-  [/gun parts|^parts$|rear sight|front sight|barrel|choke|grip|stock|recoil pad|^magazines$|trigger|spring|weapons/i, 'Gun Parts'],
-  [/scope|optic|laser|sights|light|red dot|mount/i, 'Optics'],
-  [/holster|ammo (box|pouch|can)|safe|security|tactical|duty|shooting|gun case|sling|target/i, 'Gun Accessories'],
-  [/black powder|muzzleload|airgun|hunting|camping|hiking|outdoor|sportandrecreation|calls?\b|decoy/i, 'Hunting'],
-  ['Sporting Goods > Hunting', 'Hunting'],
-  [/.*/, 'Other Gear'],
-];
-
 // Brand spellings that should be merged. Different capitalisations ("GLOCK" / "Glock")
 // are merged automatically; list real aliases here. Key = spelling in Sellbrite.
 export const brandAliases = {
@@ -115,8 +91,6 @@ export const brandAliases = {
   'Thompson Center': 'Thompson/Center',
   'Thompson/Center Arms': 'Thompson/Center',
 };
-
-export const topCategories = ['Gun Parts', 'Reloading', 'Cleaning & Lube', 'Gun Accessories', 'Optics', 'Hunting', 'Other Gear'];
 
 // Picture that shows when a link to the site is shared (texts, Facebook, X and so on).
 // Product pages use the product's own photo; products with no photo use this one.
@@ -131,62 +105,18 @@ export const shareImage = {
   origin: 'https://allseasonsportsman.pages.dev',
 };
 
-// Lifestyle imagery for the home and category pages only (never product pages).
+// The photo behind the strip at the top of the home page and the gun and caliber pages.
+// Each section's own photo is in config/shelves.js.
 // Photos are free-licence Unsplash photos (https://unsplash.com/license: commercial use,
-// no attribution needed), loaded from Unsplash's image CDN. Swap in your own photos or
-// AI images any time: put the file in public/img/lifestyle/ and use its path as `src`.
-// `unsplash` is the photo id after "photo-" in an images.unsplash.com URL.
-// To use a video in the home hero, put an .mp4 in public/video/ and set homeHero.video.
+// no attribution needed), loaded from Unsplash's image CDN. To use your own photo, put the
+// file in public/img/lifestyle/ and give its path as `src`.
+// `unsplash` is the photo id after "photo-" in an images.unsplash.com URL. `focus` says
+// which part to keep when the photo is cut to a strip: 0 is the top, 1 the bottom.
 export const lifestyle = {
   homeHero: {
     unsplash: '1788186805506-fa26fe22bc35',
     alt: 'Rifle parts and two cartridges laid out on a wooden workbench',
-    video: '', // e.g. '/video/hero.mp4' (muted, looping, under ~8 MB)
-  },
-  // Big photo sections on the home page, in this order. Layout: first is full width,
-  // the next two sit side by side, the last is full width.
-  sections: [
-    {
-      category: 'Gun Parts',
-      kicker: 'Gun parts',
-      title: 'The part that broke, on the shelf',
-      text: 'Factory and used parts for pistols, rifles and shotguns.',
-      cta: 'Shop gun parts',
-      unsplash: '1788545912311-c00fd555299b',
-      alt: 'Disassembled rifle parts and a scope on a cleaning mat',
-    },
-    {
-      category: 'Reloading',
-      kicker: 'Reloading',
-      title: 'Load your own',
-      text: 'Lee presses, dies, scales and case prep.',
-      cta: 'Shop reloading',
-      unsplash: '1598390367635-55152e31ec07',
-      alt: 'Brass cartridges on a wooden table',
-    },
-    {
-      category: 'Cleaning & Lube',
-      kicker: 'Cleaning & lube',
-      title: 'Keep it running',
-      text: 'Solvents, oils, grease and patches.',
-      cta: 'Shop cleaning',
-      unsplash: '1788545842660-78d6f7666c0a',
-      alt: 'Rifle parts with cleaning supplies and cotton swabs on a mat',
-    },
-    {
-      category: 'Hunting',
-      kicker: 'Hunting',
-      title: 'Ready for the season',
-      text: 'Calls, blaze orange and the basics for opening day.',
-      cta: 'Shop hunting',
-      unsplash: '1735594970075-e613ca75c567',
-      alt: 'Hunter with a rifle walking through a field',
-    },
-  ],
-  // Banner photos for category pages that have no section above.
-  extraCategories: {
-    'Gun Accessories': { unsplash: '1664786617506-8a359fe82e9e', alt: 'Rifle with a scope' },
-    Optics: { unsplash: '1664786617506-8a359fe82e9e', alt: 'Rifle with a scope' },
+    focus: 0.62,
   },
 };
 
