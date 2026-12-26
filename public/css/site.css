@@ -107,7 +107,7 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
 
 /* The wall: every shelf in the store as a small photo, like the labels on a parts cabinet */
 .jump { display: none; }
-.wall { display: grid; gap: 18px 22px; margin-top: 16px; }
+.wall { display: grid; gap: 18px; margin-top: 16px; }
 .wall section, .group { scroll-margin-top: 126px; }
 .sign { margin: 0; height: 44px; background: var(--charcoal); overflow: hidden; }
 .sign a { position: relative; display: flex; align-items: center; height: 100%; padding: 0 14px; color: #fff; text-decoration: none; }
@@ -355,14 +355,12 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
   .fit-cols { grid-template-columns: 1fr; }
 }
 @media (min-width: 1180px) {
-  /* Two sections side by side, sized so the whole store fits on one screen where it can. */
-  .wall { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 20px; margin-top: 14px; }
-  .wall .sign { height: 40px; }
-  .wall .cab img { width: min(82%, 116px, 11vh); }
-  .pick-in { padding-top: 12px; padding-bottom: 12px; }
+  /* Still one section per row, because two side by side are too much to take in. The photos
+     grow with the screen, and every shelf name fits on one line. */
+  .wall .sign { height: 48px; }
+  .wall .cab img { width: clamp(116px, 8.1vw, 140px); }
+  .wall .cab span { min-height: 1.6em; font-size: clamp(1.06rem, .55rem + .7vw, 1.2rem); }
 }
-/* Small laptops: a touch smaller, so no shelf name needs three lines. */
-@media (min-width: 1180px) and (max-width: 1400px) { .wall .cab span { font-size: .96rem; } }
 @media (max-width: 520px) {
   body { font-size: 16px; }
   .topbar span { display: none; }
