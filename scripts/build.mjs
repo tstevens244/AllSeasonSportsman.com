@@ -2,19 +2,23 @@
 // Product source: data/products.json (from `npm run sync`) or, if that is missing,
 // data/sample-products.json. Site-side copy: data/copy/<SKU>.json.
 
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir, readdir, cp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { site, catalog as catalogCfg, shipping, californiaRule, categoryMap, topCategories, brandAliases, payments } from '../config/site.js';
-import { normalizeProduct, buildCategoryTree, slugify } from '../src/lib/catalog.js';
+import { site, catalog as catalogCfg, shipping, californiaRule, brandAliases, payments } from '../config/site.js';
+import { normalizeProduct, slugify } from '../src/lib/catalog.js';
+import { buildStore, byDefault, relatedTo } from '../src/lib/store.js';
 import { parseFrontMatter, renderMarkdown } from '../src/lib/markdown.js';
+import { useAssets } from '../src/templates/layout.js';
+import { shelfPhoto } from '../src/templates/parts.js';
 import * as T from '../src/templates/pages.js';
+import * as Shop from '../src/templates/shop.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
-const PER_PAGE = 48;
 const started = Date.now();
 
 async function write(urlPath, html) {
@@ -54,17 +58,39 @@ async function loadMarkdownDir(dir, urlPrefix) {
   return items;
 }
 
+/**
+ * Copies styles and scripts to a folder named after what's in them and returns its address.
+ * Browsers can keep that folder for good, and a returning visitor never gets a new page
+ * with last week's styles.
+ */
+async function versionAssets() {
+  const hash = createHash('sha256');
+  for (const dir of ['css', 'js']) {
+    for (const f of (await readdir(join(DIST, dir))).sort()) hash.update(f).update(await readFile(join(DIST, dir, f)));
+  }
+  const folder = `/v/${hash.digest('hex').slice(0, 10)}`;
+  for (const dir of ['css', 'js']) await cp(join(DIST, dir), join(DIST, folder, dir), { recursive: true });
+  return folder;
+}
+
 async function main() {
   await rm(DIST, { recursive: true, force: true });
   await mkdir(DIST, { recursive: true });
   await cp(join(ROOT, 'public'), DIST, { recursive: true });
-  // Shared rules module for the browser.
+  // Rules the browser shares with the build: cart checks, and what counts as "for a 1911".
   await cp(join(ROOT, 'src/lib/rules.js'), join(DIST, 'js/rules.js'));
+  await cp(join(ROOT, 'config/shelves.js'), join(DIST, 'js/shelf-rules.js'));
+  // Public store settings for the browser.
+  await write(
+    '/js/store-config.js',
+    `export default ${JSON.stringify({ shipping, payments, allowBackorders: catalogCfg.allowBackorders, californiaRule: { state: californiaRule.state } })};\n`
+  );
+  useAssets(await versionAssets());
 
   const [raw, copy] = await Promise.all([loadRaw(), loadCopy()]);
   const seen = new Set();
   let products = raw
-    .map((r) => normalizeProduct(r, { categoryMap, californiaRule, copy: copy[r.sku] }))
+    .map((r) => normalizeProduct(r, { californiaRule, copy: copy[r.sku] }))
     .filter((p) => p.price > 0 && !seen.has(p.sku) && seen.add(p.sku));
   if (catalogCfg.hideOutOfStock) products = products.filter((p) => p.inStock);
 
@@ -81,22 +107,8 @@ async function main() {
   const canonical = new Map([...spellings].map(([k, m]) => [k, [...m].sort((a, b) => b[1] - a[1] || (/[a-z]/.test(b[0]) ? 1 : -1))[0][0]]));
   for (const p of products) if (p.brand) p.brand = canonical.get(p.brand.toLowerCase());
 
-  const tree = buildCategoryTree(products);
-  const topNodes = [...tree.children.values()].sort((a, b) => {
-    const ia = topCategories.indexOf(a.name);
-    const ib = topCategories.indexOf(b.name);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name);
-  });
-  const nav = topNodes.filter((n) => topCategories.includes(n.name)).map((n) => ({ name: n.name, url: n.url }));
-
-  // Link each product to its category nodes for breadcrumbs.
-  for (const p of products) {
-    let node = tree;
-    p.categoryNodes = p.categoryPath.map((part) => (node = node.children.get(part)));
-  }
-
-  // In-stock first, then name. Used everywhere a list needs a default order.
-  const byDefault = (a, b) => Number(b.inStock) - Number(a.inStock) || a.name.localeCompare(b.name);
+  const store = buildStore(products);
+  const nav = store.sections.filter((x) => x.inStock).map((x) => ({ name: x.name, url: x.url }));
 
   const sitemap = [{ loc: '/', priority: '1.0' }];
 
@@ -110,11 +122,17 @@ async function main() {
     if (!p.brand || /^(generic|unbranded|n\/?a|does not apply)$/i.test(p.brand)) continue;
     const slug = slugify(p.brand);
     if (!brandMap.has(slug)) brandMap.set(slug, { name: p.brand, url: `/b/${slug}/`, products: [] });
-    brandMap.get(slug).products.push(p);
     p.brandUrl = `/b/${slug}/`;
+    if (!p.isHolder) brandMap.get(slug).products.push(p);
   }
   const brands = [...brandMap.values()];
-  for (const b of brands) b.products.sort(byDefault);
+  for (const b of brands) {
+    b.products.sort(byDefault);
+    b.shelves = store.shelves
+      .map((shelf) => ({ shelf, products: b.products.filter((p) => p.shelf === shelf) }))
+      .map((x) => ({ ...x, inStock: x.products.filter((p) => p.inStock).length }))
+      .filter((x) => x.products.length);
+  }
   // Logos: drop a file named after the brand's slug into public/img/brands/
   // (e.g. lee-precision.svg or glock.png). Brands without one show their name.
   for (const b of brands) {
@@ -126,38 +144,39 @@ async function main() {
     // Logo cards first so the carousel opens on recognisable marks.
     .sort((a, b) => Boolean(b.logo) - Boolean(a.logo));
 
-  // Home
-  const featured = products.filter((p) => p.inStock).sort(byDefault).slice(0, 12);
-  await write('/', T.homePage({ nav, featured, topNodes, guides, brands: topBrands }));
+  // The pages people shop from
+  await write('/', Shop.homePage({ nav, store, guides, brands: topBrands }));
+  await write('/for/', Shop.fitsIndexPage({ nav, store }));
+  sitemap.push({ loc: '/for/', priority: '0.8' });
+  for (const fit of store.fits) {
+    await write(fit.url, Shop.fitPage({ nav, store, fit }));
+    if (fit.inStock) sitemap.push({ loc: fit.url, priority: '0.8' });
+  }
+  for (const section of store.sections) {
+    await write(section.url, Shop.sectionPage({ nav, section, store }));
+    sitemap.push({ loc: section.url, priority: '0.8' });
+  }
+  for (const shelf of store.shelves) {
+    await write(shelf.url, Shop.shelfPage({ nav, shelf }));
+    if (shelf.inStock) sitemap.push({ loc: shelf.url, priority: '0.8' });
+  }
   for (const b of brands) {
-    await write(b.url, T.brandPage({ nav, brand: b }));
+    await write(b.url, Shop.brandPage({ nav, brand: b }));
     sitemap.push({ loc: b.url, priority: '0.6' });
   }
   if (brands.length) {
-    await write('/brands/', T.brandsIndexPage({ nav, brands }));
+    await write('/brands/', Shop.brandsIndexPage({ nav, brands }));
     sitemap.push({ loc: '/brands/', priority: '0.5' });
   }
 
-  // Categories, paginated
-  const walk = async (node) => {
-    const items = [...node.products].sort(byDefault);
-    const pageCount = Math.max(1, Math.ceil(items.length / PER_PAGE));
-    const brands = [...new Set(items.map((p) => p.brand).filter(Boolean))].sort();
-    for (let page = 1; page <= pageCount; page++) {
-      const slice = items.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-      const path = node.url + (page > 1 ? `page/${page}/` : '');
-      await write(path, T.categoryPage({ nav, node, page, pageCount, items: slice, brands }));
-      sitemap.push({ loc: path, priority: node.path.length === 1 ? '0.8' : '0.6' });
-    }
-    for (const child of node.children.values()) await walk(child);
-  };
-  for (const n of topNodes) await walk(n);
-
-  // Products
+  // Products, and one page per family where you choose the size
+  for (const family of store.families) {
+    await write(family.url, Shop.sizesPage({ nav, family }));
+    sitemap.push({ loc: family.url, priority: '0.7' });
+  }
   for (const p of products) {
-    const leaf = p.categoryNodes.at(-1);
-    const related = leaf.products.filter((o) => o.sku !== p.sku && o.inStock).slice(0, 8);
-    await write(p.url, T.productPage({ nav, p, related }));
+    if (p.isHolder && p.family) continue; // its address is the family's page
+    await write(p.url, T.productPage({ nav, p, related: relatedTo(p, products) }));
     sitemap.push({ loc: p.url, priority: '0.7' });
   }
 
@@ -184,22 +203,53 @@ async function main() {
   await write('/404.html', T.notFoundPage({ nav }));
 
   // Search index: short keys keep it small. Loaded only when someone types in search.
-  const index = products.map((p) => ({
-    s: p.sku,
-    n: p.name,
-    b: p.brand,
-    c: p.categoryPath.join(' '),
-    u: p.url,
-    p: p.price,
-    q: p.inStock ? 1 : 0,
-    i: p.images[0] || '',
-    k: [p.modelNumber, p.upc, ...p.fits, ...p.keywords, ...p.tags].filter(Boolean).join(' '),
-  }));
+  // h is the shelf's position in /js/shelves.js, f the guns and calibers.
+  const index = products
+    .filter((p) => !p.isHolder)
+    .map((p) => ({
+      s: p.sku,
+      n: p.name,
+      b: p.brand,
+      u: p.url,
+      p: p.price,
+      q: p.qty,
+      i: p.images[0] || '',
+      k: [p.modelNumber, p.upc, ...p.fits, ...p.keywords, ...p.tags].filter(Boolean).join(' '),
+      h: store.shelves.indexOf(p.shelf),
+      f: p.madeFor.map((f) => f.id).join(' '),
+    }));
   await write('/data/search-index.json', JSON.stringify(index));
 
+  // What the browser needs to know about the store: search suggestions, the menu and filters.
+  // It changes with the stock, so it stays out of the versioned folder.
+  const inStockOf = (b) => b.products.filter((p) => p.inStock).length;
+  const forBrowser = {
+    sections: store.sections.map((x) => ({ name: x.name, url: x.url, n: x.inStock })),
+    shelves: store.shelves.map((x) => ({
+      name: x.name,
+      url: x.url,
+      section: x.section.url,
+      photo: shelfPhoto(x),
+      n: x.inStock,
+      fits: Object.fromEntries(x.fits.map(({ fit, n }) => [fit.id, n])),
+    })),
+    fits: Object.fromEntries(store.fits.map((f) => [f.id, { label: f.label, url: f.url, n: f.inStock }])),
+    brands: brands.map((b) => ({ name: b.name, url: b.url, n: inStockOf(b), logo: b.logo })).filter((b) => b.n),
+  };
+  await write(
+    '/js/shelves.js',
+    `// Written by scripts/build.mjs. Change config/shelves.js instead.\n${Object.entries(forBrowser)
+      .map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};\n`)
+      .join('')}`
+  );
+
   // Catalog the checkout Function checks prices and stock against. Never trust the browser's prices.
+  // listing: the name in Sellbrite, when it differs (a test copy without keys builds from this file).
   const cat = {};
-  for (const p of products) cat[p.sku] = { sku: p.sku, name: p.name, price: p.price, qty: p.qty, noCA: p.noCA, url: p.url, image: p.images[0] || '', weightLb: p.weightLb, brand: p.brand };
+  for (const p of products) {
+    cat[p.sku] = { sku: p.sku, name: p.name, price: p.price, qty: p.qty, noCA: p.noCA, url: p.url, image: p.images[0] || '', weightLb: p.weightLb, brand: p.brand };
+    if (p.listingName !== p.name) cat[p.sku].listing = p.listingName;
+  }
   await write('/data/catalog.json', JSON.stringify(cat));
   // When this stock snapshot was taken, so /api/stock can ask Sellbrite for changes since then.
   let syncedAt = null;
@@ -207,12 +257,6 @@ async function main() {
     try { syncedAt = JSON.parse(await readFile(join(ROOT, 'data/sync-meta.json'), 'utf8')).syncedAt; } catch {}
   }
   await write('/data/stock-meta.json', JSON.stringify({ syncedAt }));
-
-  // Public store settings for the browser.
-  await write(
-    '/js/store-config.js',
-    `export default ${JSON.stringify({ shipping, payments, allowBackorders: catalogCfg.allowBackorders, californiaRule: { state: californiaRule.state } })};\n`
-  );
 
   // sitemap.xml and robots.txt
   const today = new Date().toISOString().slice(0, 10);
@@ -229,6 +273,8 @@ async function main() {
 
   const oos = products.filter((p) => !p.inStock).length;
   const noCA = products.filter((p) => p.noCA).length;
+  const loose = products.filter((p) => !p.matched).length;
+  if (loose) console.log(`${loose} products matched no shelf rule. \`npm run shelves\` lists them.`);
   console.log(
     `Built ${products.length} products (${oos} out of stock, ${noCA} no-CA), ${sitemap.length} sitemap URLs, ${guides.length} guides in ${Date.now() - started} ms`
   );

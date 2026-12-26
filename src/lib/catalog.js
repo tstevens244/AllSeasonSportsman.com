@@ -26,36 +26,6 @@ function decodeEntities(str) {
     .replace(/&amp;/g, '&');
 }
 
-/**
- * Maps a Sellbrite category to a store menu path.
- * Rules are tried in order. A string rule matches a path prefix and keeps the rest as
- * sub-categories. A RegExp rule is tested against the whole path; the last segment becomes
- * the sub-category (unless it is the same as the target).
- */
-export function mapCategory(path, categoryMap) {
-  const parts = decodeEntities(path)
-    .split('>')
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const joined = parts.join(' > ');
-  for (const [rule, target] of categoryMap) {
-    if (typeof rule === 'string') {
-      if (joined === rule || joined.startsWith(rule + ' > ')) {
-        const rest = joined.slice(rule.length).split('>').map((p) => p.trim()).filter(Boolean);
-        return [target, ...rest];
-      }
-    } else if (rule.test(joined || '(none)')) {
-      let leaf = parts[parts.length - 1] || '';
-      // Skip channel junk ("SportAndRecreationOther", "Other ...") and vague leaves.
-      if (!leaf || /other|^(parts|weapons)$/i.test(leaf) || /[a-z][A-Z]/.test(leaf)) return [target];
-      leaf = leaf.charAt(0).toUpperCase() + leaf.slice(1);
-      return leaf.toLowerCase() !== target.toLowerCase() ? [target, leaf] : [target];
-    }
-  }
-  const trimmed = parts[0] === 'Sporting Goods' ? parts.slice(1) : parts;
-  return trimmed.length ? trimmed : ['Other'];
-}
-
 /** Sellbrite names sometimes end in "~<SKU>" (an eBay listing habit). Drop it for display. */
 export function cleanName(name, sku) {
   let n = decodeEntities(name).trim();
@@ -79,9 +49,8 @@ function toList(v) {
  * raw: one record from data/products.json (written by scripts/sync-sellbrite.mjs) or the sample file.
  * copy: optional site-side copy for this SKU from data/copy/<SKU>.json.
  */
-export function normalizeProduct(raw, { categoryMap, californiaRule, copy }) {
+export function normalizeProduct(raw, { californiaRule, copy }) {
   const name = cleanName(raw.name || raw.sku, raw.sku);
-  const categoryPath = mapCategory(raw.category_name, categoryMap);
   const features = toList(raw.features).filter((f) => f.trim());
   const product = {
     sku: String(raw.sku).trim(),
@@ -101,8 +70,6 @@ export function normalizeProduct(raw, { categoryMap, californiaRule, copy }) {
     tags: toList(raw.tags),
     attributes: raw.custom_attributes && typeof raw.custom_attributes === 'object' ? raw.custom_attributes : {},
     images: toList(raw.image_list),
-    categoryPath,
-    category: categoryPath[0],
   };
   // SKU always kept at the end so long names can't collide.
   product.slug = `${slugify(name).slice(0, 60).replace(/-+$/, '')}-${slugify(product.sku)}`;
@@ -118,32 +85,4 @@ export function normalizeProduct(raw, { categoryMap, californiaRule, copy }) {
   product.fits = c.fits || [];
   product.keywords = c.keywords || [];
   return product;
-}
-
-/** Category tree: { name, slug, url, path[], children: Map, products: [] } */
-export function buildCategoryTree(products) {
-  const root = { name: 'All', path: [], children: new Map(), products: [] };
-  for (const p of products) {
-    let node = root;
-    const path = [];
-    for (const part of p.categoryPath) {
-      path.push(part);
-      if (!node.children.has(part)) {
-        node.children.set(part, {
-          name: part,
-          path: [...path],
-          url: '/c/' + path.map(slugify).join('/') + '/',
-          children: new Map(),
-          products: [],
-        });
-      }
-      node = node.children.get(part);
-      node.products.push(p);
-    }
-  }
-  return root;
-}
-
-export function categoryUrl(path) {
-  return '/c/' + path.map(slugify).join('/') + '/';
 }

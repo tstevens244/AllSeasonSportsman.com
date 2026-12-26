@@ -23,13 +23,13 @@ export async function liveStock(skus) {
   return out;
 }
 
-function badge(qty) {
+export function badge(qty) {
   if (qty <= 0) return '<span class="stock stock-out">Out of stock</span>';
   if (qty <= 3) return `<span class="stock stock-low">Only ${qty} left</span>`;
   return '<span class="stock stock-in">In stock</span>';
 }
 
-/** Updates every stock badge, product card and buy box on the page. */
+/** Updates every stock badge, product line and buy box on the page. */
 export async function refreshPageStock() {
   const els = [...document.querySelectorAll('[data-stock-sku]')];
   if (!els.length) return;
@@ -39,8 +39,11 @@ export async function refreshPageStock() {
     const qty = stock[el.dataset.stockSku];
     if (qty === undefined) continue;
     el.innerHTML = badge(qty);
-    const card = el.closest('[data-instock]');
-    if (card) card.dataset.instock = qty > 0 ? '1' : '0';
+    const row = el.closest('[data-instock]');
+    if (!row) continue;
+    row.dataset.instock = qty > 0 ? '1' : '0';
+    const add = row.querySelector('[data-add]');
+    if (add) { add.hidden = qty <= 0; add.dataset.max = qty; }
   }
   const form = document.querySelector('[data-add-to-cart]');
   if (form && stock[form.dataset.sku] !== undefined) {

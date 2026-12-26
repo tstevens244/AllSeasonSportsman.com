@@ -1,203 +1,36 @@
-import { site, shipping, catalog as catalogCfg, lifestyle, lifestyleSrc, payments } from '../../config/site.js';
+// Product, cart, checkout, account, guide and policy pages. The pages people shop from are
+// in shop.js.
+import { site, shipping, catalog as catalogCfg, payments } from '../../config/site.js';
 import { formatPrice } from '../lib/rules.js';
-import { categoryUrl } from '../lib/catalog.js';
 import { layout, esc, jsonLd, breadcrumbs } from './layout.js';
-
-const PLACEHOLDER_IMG = '/img/product-placeholder.svg';
+import { PLACEHOLDER_IMG, productLines, stockBadge } from './parts.js';
 
 function shipWindow() {
   const std = shipping.methods[0];
   return `Ships in ${catalogCfg.handlingDays} business day${catalogCfg.handlingDays === 1 ? '' : 's'}. ${std.label}: ${std.minDays}–${std.maxDays} business days.`;
 }
 
-// The page shows the stock from build time; /js/stock.js swaps in live numbers on load.
-function stockBadge(p) {
-  const inner = !p.inStock
-    ? '<span class="stock stock-out">Out of stock</span>'
-    : p.qty <= 3
-      ? `<span class="stock stock-low">Only ${p.qty} left</span>`
-      : '<span class="stock stock-in">In stock</span>';
-  return `<span data-stock-sku="${esc(p.sku)}">${inner}</span>`;
-}
-
-export function productCard(p) {
-  const img = p.images[0] || PLACEHOLDER_IMG;
-  return `<li class="card" data-sku="${esc(p.sku)}" data-brand="${esc(p.brand)}" data-instock="${p.inStock ? 1 : 0}" data-price="${p.price}" data-name="${esc(p.name.toLowerCase())}">
-  <a href="${p.url}">
-    <img src="${esc(img)}" alt="${esc(p.name)}" width="300" height="300" loading="lazy" decoding="async">
-    <span class="card-name">${esc(p.name)}</span>
-  </a>
-  <span class="card-meta">${esc(p.brand)}${p.condition !== 'New' ? ` · ${esc(p.condition)}` : ''}</span>
-  <span class="card-row"><b class="price">${formatPrice(p.price)}</b>${stockBadge(p)}</span>
-</li>`;
-}
-
-// ---------- Home ----------
-export function categoryImage(name) {
-  return lifestyle.sections.find((x) => x.category === name) || lifestyle.extraCategories[name] || null;
-}
-
-function photo(img, cls, sizes, eager) {
-  const srcset = img.src ? '' : ` srcset="${[800, 1400, 2200].map((w) => `${esc(lifestyleSrc(img, w))} ${w}w`).join(', ')}" sizes="${sizes}"`;
-  return `<img class="${cls}" src="${esc(lifestyleSrc(img, 1400))}"${srcset} alt="${esc(img.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
-}
-
-// ---------- Home ----------
-export function homePage({ nav, featured, topNodes, guides, brands }) {
-  const byName = new Map(topNodes.map((n) => [n.name, n]));
-  const sections = lifestyle.sections.filter((x) => byName.has(x.category));
-  const panel = (x, sizes) => {
-    const n = byName.get(x.category);
-    return `<a class="panel" href="${n.url}">${photo(x, 'panel-img', sizes)}<span class="panel-text"><small>${esc(x.kicker)}</small><b>${esc(x.title)}</b><span>${esc(x.text)}</span><span class="panel-cta">${esc(x.cta)}</span></span></a>`;
-  };
-  // Layout like a magazine: full width, two side by side, full width, then repeat.
-  let panels = '';
-  for (let i = 0; i < sections.length; ) {
-    const pos = i % 3;
-    if (pos === 1 && sections[i + 1]) {
-      panels += `<div class="panels-2">${panel(sections[i], '(max-width: 860px) 100vw, 50vw')}${panel(sections[i + 1], '(max-width: 860px) 100vw, 50vw')}</div>`;
-      i += 2;
-    } else {
-      panels += `<div class="panels-1">${panel(sections[i], '100vw')}</div>`;
-      i += 1;
-    }
-  }
-  const others = topNodes.filter((n) => !sections.some((x) => x.category === n.name));
-  const hero = lifestyle.homeHero;
-  const body = `
-<section class="hero">
-  ${
-    hero.video
-      ? `<video class="hero-media" autoplay muted loop playsinline preload="metadata" poster="${esc(lifestyleSrc(hero, 1600))}"><source src="${esc(hero.video)}" type="video/mp4"></video>`
-      : photo(hero, 'hero-media', '100vw', true)
-  }
-  <div class="wrap hero-inner">
-    <h1>Gun parts, reloading and hunting supplies</h1>
-    <p>Free shipping on every order. In-stock parts ship in one business day.</p>
-  </div>
-</section>
-${
-  brands.length
-    ? `<section class="brands wrap" aria-label="Shop by brand" data-carousel>
-  <div class="brands-head"><h2>Shop by brand</h2><span><a href="/brands/">All brands</a><button type="button" class="car-btn" data-prev aria-label="Previous brands">‹</button><button type="button" class="car-btn" data-next aria-label="More brands">›</button></span></div>
-  <ul class="brand-track" data-track tabindex="0" aria-label="Brands">${brands
-    .map(
-      (x) => `<li><a class="brand-card" href="${x.url}">${
-        x.logo ? `<img src="${esc(x.logo)}" alt="${esc(x.name)}" loading="lazy">` : `<span class="brand-word">${esc(x.name)}</span>`
-      }</a></li>`
-    )
-    .join('')}</ul>
-</section>`
-    : ''
-}
-<section class="panels" aria-label="Shop by category">${panels}</section>
-${others.length ? `<section class="wrap"><h2>More to shop</h2><ul class="chips">${others.map((n) => `<li><a href="${n.url}">${esc(n.name)} <small>${n.products.length}</small></a></li>`).join('')}</ul></section>` : ''}
-<section class="wrap">
-  <h2>In stock and ready to ship</h2>
-  <ul class="grid">${featured.map(productCard).join('')}</ul>
-</section>
-${
-  guides.length
-    ? `<section class="wrap guides-teaser"><h2>Guides and how-tos</h2><ul>${guides
-        .slice(0, 3)
-        .map((g) => `<li><a href="${g.url}"><b>${esc(g.title)}</b><span>${esc(g.description)}</span></a></li>`)
-        .join('')}</ul></section>`
-    : ''
-}`;
-  const ld = jsonLd([
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      name: site.legalName,
-      url: site.url,
-      logo: site.url + '/img/logo.png',
-      email: site.contactEmail,
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: site.name,
-      url: site.url,
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: { '@type': 'EntryPoint', urlTemplate: site.url + '/search/?q={search_term_string}' },
-        'query-input': 'required name=search_term_string',
-      },
-    },
-  ]);
-  return layout({
-    title: `${site.name} | Gun Parts, Reloading Supplies & Hunting Gear`,
-    description: site.description,
-    path: '/',
-    nav,
-    head: ld,
-    body,
-    scripts: ['/js/home.js'],
-  });
-}
-
-// ---------- Category ----------
-export function categoryPage({ nav, node, page, pageCount, items, brands }) {
-  const crumbs = [{ name: 'Home', url: '/' }];
-  node.path.forEach((name, i) => crumbs.push({ name, url: categoryUrl(node.path.slice(0, i + 1)) }));
-  const top = node.path.length === 1;
-  const img = top ? categoryImage(node.name) : null;
-  const children = [...node.children.values()];
-  const path = node.url + (page > 1 ? `page/${page}/` : '');
-  const pager =
-    pageCount > 1
-      ? `<nav class="pager" aria-label="Pages">${Array.from({ length: pageCount }, (_, i) => i + 1)
-          .map((n) =>
-            n === page ? `<span aria-current="page">${n}</span>` : `<a href="${node.url}${n > 1 ? `page/${n}/` : ''}">${n}</a>`
-          )
-          .join('')}</nav>`
-      : '';
-  const body = `
-${img ? `<section class="cat-hero">${photo(img, 'hero-media', '100vw', true)}<div class="wrap"><h1>${esc(node.name)}</h1></div></section>` : ''}
-<div class="wrap">
-  ${breadcrumbs(crumbs)}
-  ${img ? '' : `<h1>${esc(node.name)}</h1>`}
-  <p class="lead">${node.products.length} item${node.products.length === 1 ? '' : 's'}. ${esc(shipWindow())}</p>
-  ${children.length ? `<ul class="chips">${children.map((c) => `<li><a href="${c.url}">${esc(c.name)} <small>${c.products.length}</small></a></li>`).join('')}</ul>` : ''}
-  <div class="filters" data-filters>
-    <label><input type="checkbox" data-filter-stock> In stock only</label>
-    ${
-      brands.length > 1
-        ? `<label>Brand <select data-filter-brand><option value="">All brands</option>${brands.map((b) => `<option>${esc(b)}</option>`).join('')}</select></label>`
-        : ''
-    }
-    <label>Sort <select data-sort><option value="">Best match</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name</option></select></label>
-  </div>
-  <ul class="grid" data-grid>${items.map(productCard).join('')}</ul>
-  ${pager}
-</div>`;
-  const ld = jsonLd({
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: node.name,
-    url: site.url + path,
-    mainEntity: {
-      '@type': 'ItemList',
-      itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: site.url + p.url, name: p.name })),
-    },
-  });
-  return layout({
-    title: `${node.name}${page > 1 ? ` (page ${page})` : ''} | ${site.name}`,
-    description: `Shop ${node.products.length} ${node.name.toLowerCase()} at ${site.name}. Real stock counts, fair prices and free shipping on every order.`,
-    path,
-    nav,
-    head: ld,
-    body,
-    scripts: ['/js/category.js'],
-  });
-}
-
 // ---------- Product ----------
+/** The other sizes of the same thing, so nobody has to go back to the list for the right one. */
+function otherSizes(p) {
+  if (!p.family) return '';
+  const sizes = p.family.sizes.filter((o) => o.inStock || o === p);
+  const gone = p.family.sizes.length - sizes.length;
+  if (sizes.length < 2 && !gone) return '';
+  return `<div class="sizes"><b>${esc(p.family.word[0].toUpperCase() + p.family.word.slice(1))}</b><ul class="chips">${sizes
+    .map((o) => `<li><a class="chip" href="${o.url}"${o === p ? ' aria-current="true"' : ''}>${esc(o.variant)}</a></li>`)
+    .join('')}${gone ? `<li><a class="chip chip-all" href="${p.family.url}">${gone} out of stock</a></li>` : ''}</ul></div>`;
+}
+
 export function productPage({ nav, p, related }) {
-  const crumbs = [{ name: 'Home', url: '/' }];
-  p.categoryNodes.forEach((n) => crumbs.push({ name: n.name, url: n.url }));
-  crumbs.push({ name: p.name, url: p.url });
+  const crumbs = [
+    { name: 'Home', url: '/' },
+    { name: p.section.name, url: p.section.url },
+    { name: p.shelf.name, url: p.shelf.url },
+    { name: p.name, url: p.url },
+  ];
   const images = p.images.length ? p.images : [PLACEHOLDER_IMG];
+  const gun = p.madeFor.find((f) => f.kind === 'gun' && related.some((o) => o.madeFor.includes(f)));
   const specs = [
     ['Part / SKU', p.sku],
     ['Brand', p.brand],
@@ -207,6 +40,7 @@ export function productPage({ nav, p, related }) {
     ['UPC', p.upc],
     ['Shipping weight', p.weightLb ? `${p.weightLb} lb` : ''],
     ['Fits', p.fits.join(', ')],
+    ['For', p.fits.length ? '' : p.madeFor.map((f) => f.label).join(', ')],
   ].filter(([, v]) => v);
 
   // Both are rendered so live stock (/js/stock.js) can switch between them.
@@ -218,7 +52,7 @@ export function productPage({ nav, p, related }) {
       <p class="oos-note" data-oos-note${p.inStock ? ' hidden' : ''}>This item is out of stock. We don't take backorders, so check back or <a href="/contact/">ask us</a> when it's coming back.</p>`;
 
   const body = `
-<div class="wrap product">
+<div class="wrap wide product">
   ${breadcrumbs(crumbs)}
   <div class="product-grid">
     <div class="gallery">
@@ -240,16 +74,18 @@ export function productPage({ nav, p, related }) {
       ${p.noCA ? `<p class="ca-note"><b>Cannot ship to California.</b> <a href="/california/">Why?</a></p>` : ''}
       ${buyBox}
       <p class="cart-msg" data-cart-msg role="status"></p>
+      ${otherSizes(p)}
+      ${p.madeFor.length ? `<div class="fits"><b>Shop everything for</b> ${p.madeFor.map((f) => `<a class="chip" href="${f.url}">${esc(f.label)}</a>`).join(' ')}</div>` : ''}
     </div>
   </div>
   <section class="details">
-    <h2>About this part</h2>
+    ${p.description || p.bullets.length ? '<h2>About this part</h2>' : ''}
     ${p.description ? `<p>${esc(p.description)}</p>` : ''}
     ${p.bullets.length ? `<ul class="bullets">${p.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
     <h2>Specs</h2>
     <table class="specs">${specs.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
   </section>
-  ${related.length ? `<section><h2>More ${esc(p.categoryNodes.at(-1).name.toLowerCase())}</h2><ul class="grid">${related.map(productCard).join('')}</ul></section>` : ''}
+  ${related.length ? `<section><h2>${gun ? `More for ${esc(gun.label)}` : `More ${esc(p.shelf.name.toLowerCase())}`}</h2>${productLines(related)}</section>` : ''}
 </div>`;
 
   const std = shipping.methods[0];
@@ -291,42 +127,12 @@ export function productPage({ nav, p, related }) {
     description: p.metaDescription,
     path: p.url,
     nav,
+    section: p.section.url,
     head: ld,
     ogType: 'product',
     ogImage: p.images[0],
     body,
     scripts: ['/js/product.js'],
-  });
-}
-
-// ---------- Brands ----------
-export function brandPage({ nav, brand }) {
-  const crumbs = [{ name: 'Home', url: '/' }, { name: 'Brands', url: '/brands/' }, { name: brand.name, url: brand.url }];
-  const body = `<div class="wrap">${breadcrumbs(crumbs)}<h1>${esc(brand.name)}</h1>
-<p class="lead">${brand.products.length} ${esc(brand.name)} item${brand.products.length === 1 ? '' : 's'}. ${esc(shipWindow())}</p>
-<div class="filters" data-filters><label><input type="checkbox" data-filter-stock> In stock only</label>
-<label>Sort <select data-sort><option value="">Best match</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name</option></select></label></div>
-<ul class="grid" data-grid>${brand.products.map(productCard).join('')}</ul></div>`;
-  return layout({
-    title: `${brand.name} Parts & Supplies | ${site.name}`,
-    description: `Shop ${brand.products.length} ${brand.name} parts and supplies at ${site.name}. Real stock counts and free shipping on every order.`,
-    path: brand.url,
-    nav,
-    head: jsonLd({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${brand.name} at ${site.name}`, url: site.url + brand.url }),
-    body,
-    scripts: ['/js/category.js'],
-  });
-}
-
-export function brandsIndexPage({ nav, brands }) {
-  const sorted = [...brands].sort((a, b) => a.name.localeCompare(b.name));
-  return layout({
-    title: `Shop by Brand | ${site.name}`,
-    description: `Every brand we carry at ${site.name}, from Lee Precision to Glock factory parts.`,
-    path: '/brands/',
-    nav,
-    body: `<div class="wrap">${breadcrumbs([{ name: 'Home', url: '/' }, { name: 'Brands', url: '/brands/' }])}<h1>Shop by brand</h1>
-<ul class="brand-list">${sorted.map((x) => `<li><a href="${x.url}">${esc(x.name)} <small>${x.products.length}</small></a></li>`).join('')}</ul></div>`,
   });
 }
 
@@ -338,7 +144,7 @@ export function searchPage({ nav }) {
     path: '/search/',
     nav,
     noindex: true,
-    body: `<div class="wrap"><h1 data-search-title>Search</h1><p class="lead" data-search-summary></p><ul class="grid" data-search-results></ul>
+    body: `<div class="wrap wide"><h1 data-search-title>Search</h1><p class="lead" data-search-summary></p><ul class="chips" data-search-jumps></ul><ul class="rows" data-search-results></ul>
 <div class="search-help" data-search-help hidden><h2>Can't find it?</h2><p>Try just the gun model (like “870”) or the part name (like “extractor”). Or <a href="/contact/">send us the part number</a> and we'll check the shelves.</p></div></div>`,
     scripts: ['/js/search-page.js'],
   });

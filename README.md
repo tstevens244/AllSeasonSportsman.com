@@ -12,13 +12,13 @@ Sellbrite ──(read-only, daily)──> data/products.json ──> build ─�
                                                                                               └─ Veeqo (stub, after payment)
 ```
 
-* **Static pages** for every product and category, built by `scripts/build.mjs` in under a second for 1,500 products. No framework, no runtime dependencies. Pages are plain HTML, so they load fast and are easy for Google to read.
+* **Static pages** for every product, shelf, gun, caliber and brand, built by `scripts/build.mjs` in about four seconds for 1,800 products. No framework, no runtime dependencies. Pages are plain HTML, so they load fast and are easy for Google to read.
 * **Cloudflare Pages Functions** (`functions/`) handle the few dynamic parts: placing orders, accounts and the admin order list. Data lives in Cloudflare D1. The free tiers should cover this store.
 * **Shared rules** (`src/lib/rules.js`) for stock, shipping and the California block run in the browser *and* on the server. The server re-checks every order against `dist/data/catalog.json` and never trusts prices from the browser.
 
 ## Store settings
 
-Almost everything a non-developer would change is in **`config/site.js`**: shipping methods and prices, handling time, hide-or-show out-of-stock items, the California rule, category names and order, payment mode and lifestyle photos. Items marked `GUESS` need a decision.
+Almost everything a non-developer would change is in **`config/site.js`**: shipping methods and prices, handling time, hide-or-show out-of-stock items, the California rule, payment mode and the home page photo. Items marked `GUESS` need a decision. How products are sorted into sections and shelves is in **`config/shelves.js`** (see below).
 
 | Rule | Where | Notes |
 |---|---|---|
@@ -33,7 +33,7 @@ Almost everything a non-developer would change is in **`config/site.js`**: shipp
 ```bash
 npm install
 npm run build          # builds dist/ from sample data (or data/products.json if present)
-npm test               # rules, category mapping, Veeqo payload
+npm test               # rules, shelves, names, search, stock, Veeqo payload
 npm run db:init        # creates the local D1 tables
 npm run dev            # http://localhost:8788 with the Functions and local database
 ```
@@ -42,8 +42,21 @@ npm run dev            # http://localhost:8788 with the Functions and local data
 
 * `npm run sync` pulls products and stock from the Sellbrite API into `data/products.json`. It **only sends GET requests**; never add writes to it. It needs `SELLBRITE_TOKEN` and `SELLBRITE_SECRET` in `.dev.vars` (local, git-ignored) or as Cloudflare Pages secrets. `npm run build` runs the sync first, so every Cloudflare build pulls fresh data; if Sellbrite fails, the build fails and the last good version stays live. `npm run build:offline` skips the sync. Without the keys the build uses `data/sample-products.json` (24 made-up products).
 * `data/products.json` is git-ignored because this repo is public.
-* Category paths from Sellbrite (e.g. `Sporting Goods > Hunting > Gun Parts > Pistol`) become menus and breadcrumbs through `categoryMap` in `config/site.js`.
+* Sellbrite's category paths come from eBay and are often wrong for a shopper, so the site doesn't use them. It sorts by brand and name instead (next section).
+* **Test copies**: Cloudflare builds one for every branch, without the Sellbrite keys. `scripts/test-copy-data.mjs` gives those builds the product list the live store already publishes at `/data/catalog.json`, so they show real products. Descriptions and extra photos aren't in that list.
 * Product photos come straight from Sellbrite's image CDN. Products with no photo get a placeholder.
+
+## How the store is arranged
+
+The home page is a wall of small photos: every kind of thing in stock, in six sections, so any shelf is one click away. Above it are the guns and calibers people ask for most.
+
+* **Sections and shelves** are listed in `config/shelves.js`, followed by the rules that put each product on a shelf by reading its brand and name. A small part can be on two shelves (a trigger spring is under Springs and under Triggers). A shelf with nothing in stock hides itself.
+* **Guns and calibers** are read from the product name too. If the name doesn't say, the product gets no label, so nobody is told a part fits when we don't know. `/for/1911/` and the other pages like it, the filters on each shelf and the search box all use the same rules.
+* **To move one product**, tag it in Sellbrite with `shelf: Springs` (any shelf name). The tag beats the rules.
+* **To check the sorting**, run `npm run shelves`. It counts every shelf and lists products no rule matched. `npm run shelves -- "Springs"` and `npm run shelves -- fits glock` list what's on one shelf or for one gun.
+* **Shelf photos** are `public/img/shelves/<shelf-name>.webp`, 240 x 180, on white. A shelf without one uses its first product's photo.
+* **Names**: listing names carry part numbers and "Choose Size" notes meant for eBay. `src/lib/names.js` tidies what's shown. Page addresses still come from the listing name, so they never change.
+* **Sizes**: when three or more sizes of the same thing are in stock, lists show one line that opens a page to choose the size.
 
 ### Logo, favicon and share picture
 
@@ -89,7 +102,7 @@ Reading is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pag
 ## SEO
 
 * One page per product at `/p/<name>-<sku>/` with a unique title, meta description, canonical URL, Open Graph tags and `Product` + `Offer` structured data (price, stock, condition, free shipping, handling and transit time).
-* `BreadcrumbList` on every product, category and guide page; `Organization` and `WebSite` with a site search box on the home page; `CollectionPage` on categories.
+* `BreadcrumbList` on every product, shelf and guide page; `Organization` and `WebSite` with a site search box on the home page; `CollectionPage` on sections, shelves, guns, calibers and brands.
 * `sitemap.xml` and `robots.txt` (cart, checkout, account and API are blocked).
 * Guides (`content/guides/*.md`) for how-to content. Policy pages live in `content/pages/*.md`.
 
@@ -97,5 +110,6 @@ Reading is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pag
 
 * Payment processing (deferred: most processors refuse these products).
 * Sales tax, password reset emails, order confirmation emails.
-* Lifestyle photos are free Unsplash photos picked by description (see `lifestyle` in `config/site.js`); swap in your own or AI images any time. The home hero can play a video (`homeHero.video`).
+* Section photos are free Unsplash photos picked by description (`config/shelves.js`, and `lifestyle` in `config/site.js` for the home page); swap in your own any time.
+* Product lists load full-size photos from Sellbrite, which has no small ones. Once the store is on its own domain, Cloudflare can shrink them on the way.
 * Lawyer review of the returns, privacy and terms pages (first drafts are in `content/pages/`).
