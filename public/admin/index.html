@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Orders | Admin</title><link rel="stylesheet" href="/css/site.css"></head>
+<body><main class="wrap"><h1>Orders</h1>
+<p><a href="/admin/shelves/">Items to place</a>: new products the store couldn't sort by itself.</p>
+<form id="f" class="filters"><label>Admin token <input id="t" type="password" autocomplete="off"></label><button class="btn btn-olive">Load</button></form>
+<p id="msg" class="co-errors"></p><div id="out"></div></main>
+<script type="module">
+import { esc, money } from '/js/util.js';
+const t = document.getElementById('t');
+t.value = sessionStorage.getItem('adm') || '';
+async function load() {
+  sessionStorage.setItem('adm', t.value);
+  const res = await fetch('/api/admin/orders', { headers: { Authorization: 'Bearer ' + t.value } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { document.getElementById('msg').textContent = data.error || res.status; return; }
+  document.getElementById('msg').textContent = '';
+  document.getElementById('out').innerHTML = `<table class="orders-table"><thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Customer</th><th>Ship to</th><th>Items</th><th>Total</th></tr></thead><tbody>${data.orders.map((o) => `<tr>
+<td>${esc(o.id)}</td><td>${esc(new Date(o.createdAt).toLocaleString())}</td><td>${esc(o.status)}</td>
+<td>${esc(o.email)}<br>${esc(o.contact.phone)}</td>
+<td>${esc(o.address.name)}<br>${esc(o.address.address1)} ${esc(o.address.address2)}<br>${esc(o.address.city)}, ${esc(o.address.state)} ${esc(o.address.zip)}<br><small>${esc(o.shippingLabel)}</small></td>
+<td>${o.lines.map((l) => `${l.qty} × ${esc(l.sku)} ${esc(l.name)}`).join('<br>')}</td><td>${money(o.total)}</td></tr>`).join('')}</tbody></table>`;
+}
+document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); load(); });
+if (t.value) load();
+</script></body></html>

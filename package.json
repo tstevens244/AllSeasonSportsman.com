@@ -1,0 +1,26 @@
+{
+  "name": "allseasonsportsman-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Static storefront for All Season Sportsman, built from Sellbrite data and hosted on Cloudflare Pages.",
+  "scripts": {
+    "sync": "node scripts/sync-sellbrite.mjs",
+    "copy": "node scripts/write-copy.mjs",
+    "build": "node scripts/sync-sellbrite.mjs && node scripts/test-copy-data.mjs && node scripts/build.mjs",
+    "shelves": "node scripts/shelves.mjs",
+    "serve": "node scripts/serve.mjs",
+    "dev": "npm run build:offline && wrangler pages dev",
+    "db:init": "wrangler d1 execute allseasonsportsman --local --file=schema.sql",
+    "test": "node --test tests/*.test.mjs",
+    "deploy": "npm run build && wrangler pages deploy dist",
+    "build:offline": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "wrangler": "^4.56.0"
+  }
+}
