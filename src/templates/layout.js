@@ -1,4 +1,4 @@
-import { site } from '../../config/site.js';
+import { site, shareImage } from '../../config/site.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -23,8 +23,35 @@ export function breadcrumbs(items) {
 }
 
 /**
+ * Tags apps read when someone shares a link. Pages that pass ogImage (products) show that
+ * photo; every other page shows the store's share graphic.
+ */
+export function shareTags(opts) {
+  // Apps show the store name on its own line, so it would only repeat in the title.
+  const title = opts.title.replace(` | ${site.name}`, '').replace(`${site.name} | `, '');
+  const image = opts.ogImage
+    ? { url: opts.ogImage, alt: title }
+    : { ...shareImage, url: shareImage.origin + shareImage.path };
+  return [
+    ['property', 'og:site_name', site.name],
+    ['property', 'og:title', title],
+    ['property', 'og:description', opts.description],
+    ['property', 'og:url', site.url + opts.path],
+    ['property', 'og:type', opts.ogType || 'website'],
+    ['property', 'og:image', image.url],
+    ['property', 'og:image:width', image.width],
+    ['property', 'og:image:height', image.height],
+    ['property', 'og:image:alt', image.alt],
+    ['name', 'twitter:card', 'summary_large_image'],
+  ]
+    .filter(([, , value]) => value)
+    .map(([attr, key, value]) => `<meta ${attr}="${key}" content="${esc(value)}">`)
+    .join('\n');
+}
+
+/**
  * Wraps page content in the shared header/footer.
- * opts: { title, description, path, body, head, nav, noindex, ogImage, scripts }
+ * opts: { title, description, path, body, head, nav, noindex, ogType, ogImage, scripts }
  */
 export function layout(opts) {
   const canonical = site.url + opts.path;
@@ -39,14 +66,11 @@ export function layout(opts) {
 <meta name="description" content="${esc(opts.description)}">
 <link rel="canonical" href="${esc(canonical)}">
 ${opts.noindex ? '<meta name="robots" content="noindex">' : ''}
-<meta property="og:site_name" content="${esc(site.name)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(opts.description)}">
-<meta property="og:url" content="${esc(canonical)}">
-<meta property="og:type" content="${opts.ogType || 'website'}">
-${opts.ogImage ? `<meta property="og:image" content="${esc(opts.ogImage)}">` : ''}
+${shareTags(opts)}
 <meta name="theme-color" content="#3d4a2a">
-<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,8 +84,7 @@ ${opts.head || ''}
 <header class="site-header">
   <div class="wrap header-row">
     <a class="logo" href="/" aria-label="${esc(site.name)} home">
-      <img src="/img/logo-mark.svg" alt="" width="40" height="40">
-      <span>All Season<br><b>Sportsman</b></span>
+      <img src="/img/logo.svg" alt="${esc(site.name)}" width="168" height="48">
     </a>
     <form class="search" action="/search/" method="get" role="search">
       <label class="visually-hidden" for="q">Search parts</label>
