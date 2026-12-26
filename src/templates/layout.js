@@ -76,7 +76,9 @@ const PRERENDER = `<script type="speculationrules">${JSON.stringify({
  */
 export function layout(opts) {
   const canonical = site.url + opts.path;
-  const title = opts.title.length > 70 ? opts.title.slice(0, 67).trimEnd() + '…' : opts.title;
+  // Long titles lose the store's name instead of their last words. Google reads the whole
+  // title, trims it to fit and shows the store's name next to it anyway.
+  const title = opts.title.length > 70 ? opts.title.replace(` | ${site.name}`, '') : opts.title;
   const nav = opts.nav || [];
   const menu = opts.menu !== false;
   const here = (url) => (opts.path.startsWith(url) || opts.section === url ? ' class="here"' : '');
