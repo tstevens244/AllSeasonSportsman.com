@@ -91,3 +91,33 @@ export function normalizeProduct(raw, { californiaRule, copy }) {
   product.keywords = c.keywords || [];
   return product;
 }
+
+/**
+ * Sellbrite often gives every size of a listing the same model number: a list of all of them
+ * ("MAG406, MAG407, MAG408"), the number of just one of them, or plain words ("Sling Stud").
+ * On one part's page that is the wrong number, so this keeps only what's true for that part.
+ * Where nothing is left, the part number (SKU) is the one to go by.
+ */
+export function tidyModelNumbers(products) {
+  const plain = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const shape = (s) => plain(s).replace(/\d/g, '9').replace(/[a-z]/g, 'a');
+  const skus = new Set(products.map((p) => plain(p.sku)));
+  const uses = new Map();
+  for (const p of products) uses.set(p.modelNumber, (uses.get(p.modelNumber) || 0) + 1);
+
+  const own = (number, sku) => {
+    const shared = uses.get(number) > 1;
+    const list = number.split(/[,;]/).map((n) => n.replace(/\.+$/, '').trim()).filter(Boolean);
+    if (shared && list.length > 1) {
+      const mine = list.filter((n) => plain(n) && sku.includes(plain(n)));
+      return mine.sort((a, b) => b.length - a.length)[0] || '';
+    }
+    if (!/\d/.test(number) && /\s/.test(number)) return '';
+    if (sku.includes(plain(number)) || plain(number).includes(sku)) return number;
+    // Another part's number, on a part whose SKU is a number of the same kind.
+    const taken = shared || skus.has(plain(number));
+    return taken && shape(number) === shape(sku) ? '' : number;
+  };
+  for (const p of products) if (p.modelNumber) p.modelNumber = own(p.modelNumber, plain(p.sku));
+  return products;
+}
