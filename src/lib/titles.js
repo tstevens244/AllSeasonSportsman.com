@@ -9,7 +9,7 @@ const plain = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 // What the marketplaces and our own bundles add to a part number: "14706~3-PACK",
 // "587-A_2 PACK", "25-5_2 PACK_Case", "C-83-Stainless".
-const OUR_ENDINGS = /(?:[-_~, ]+\d+[- ]?pack(?: bundle)?)?(?:[-_~ ]+(?:case|stainless))?$/i;
+const OUR_ENDINGS = /(?:[-_~,/ ]+\d+[- ]?pack(?: bundle)?)?(?:[-_~ ]+(?:case|stainless))?$/i;
 // Made up by a marketplace, not by the maker: "7N-METR-K7QQ", "kZvYROEj27ZDQZ9r".
 const MADE_UP = /^[A-Z0-9]{2}-[A-Z0-9]{4}-[A-Z0-9]{4}$|^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[A-Za-z0-9]{14,}$/;
 // The second kind has no leading digits: "PG-FI30S", "DS-A".
@@ -23,7 +23,7 @@ const isPartNumber = (s) =>
 
 /** The number a shopper would search for, or '' when all we have is a code of our own. */
 export function searchNumber({ sku, modelNumber, brand }) {
-  let own = String(sku || '').trim().replace(OUR_ENDINGS, '');
+  let own = String(sku || '').trim().replace(OUR_ENDINGS, '').replace(/^[\d.]+mm-/i, '');
   const maker = String(brand || '').split(/\s/)[0];
   if (maker && own.toLowerCase().startsWith(`${maker.toLowerCase()}-`)) own = own.slice(maker.length + 1);
   const model = String(modelNumber || '').trim().replace(OUR_ENDINGS, '');
@@ -38,6 +38,8 @@ const calm = (brand) => (/^[A-Z ]{6,}$/.test(brand) ? brand.replace(/[A-Z]+/g, (
 /** Splits "Lee Pacesetter Dies" (Lee Precision) into ["Lee", "Pacesetter Dies"]. */
 function splitBrand(name, brand) {
   const words = name.split(' ');
+  const [thompson] = name.match(/^Thompson[ /]Center(?: Arms| Accessories)?(?= )/i) || [];
+  if (thompson) return [thompson, name.slice(thompson.length + 1)];
   const full = plain(brand);
   if (!full) return ['', name];
   for (let n = Math.min(words.length - 1, 5); n > 0; n--) {

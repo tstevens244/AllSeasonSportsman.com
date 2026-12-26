@@ -11,6 +11,7 @@ test('the part number goes right after the brand', () => {
   assert.equal(title('Lee Pacesetter 3-Die Set, 30-06 Springfield', '90508', 'Lee Precision'), 'Lee 90508 Pacesetter 3-Die Set, 30-06 Springfield');
   assert.equal(title('LEE PRECISION Case Trimmer Cutter, Ball Grip', '90275', 'Lee Precision'), 'Lee Precision 90275 Case Trimmer Cutter, Ball Grip');
   assert.equal(title('Thompson Center Musket Nipple', '54167252', 'Thompson/Center'), 'Thompson Center 54167252 Musket Nipple');
+  assert.equal(title('Thompson Center Ramrod Accessory Kit', '31007298', 'Thompson'), 'Thompson Center 31007298 Ramrod Accessory Kit');
 });
 
 test('with no brand the part number goes last', () => {
@@ -31,6 +32,8 @@ test('only real part numbers are used', () => {
   assert.equal(n('kZvYROEj27ZDQZ9r'), '');
   assert.equal(n('14706~3-PACK'), '14706');
   assert.equal(n('C-83-Stainless'), 'C-83');
+  assert.equal(n('36-A/3-Pack'), '36-A');
+  assert.equal(n('6.5mm-SP00182'), 'SP00182');
   assert.equal(n('Lee-90497', '904975', 'Lee Precision'), '90497');
   assert.equal(n('510ODG', 'MAG510-ODG'), 'MAG510-ODG');
   assert.equal(n('90292', 'LP90292'), '90292');
