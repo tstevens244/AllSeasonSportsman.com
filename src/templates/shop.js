@@ -44,7 +44,7 @@ ${pickStrip({ img: lifestyle.homeHero, h1: 'Gun parts, reloading and hunting sup
   <div class="wall">${sections
     .map(
       (s, i) => `<section id="${s.slug}" aria-labelledby="h-${s.slug}">
-  <h2 class="sign" id="h-${s.slug}"><a href="${s.url}"><picture><source media="(min-width: 1180px)" srcset="${esc(stripSrc(s.photo, 1600, 150))}"><img src="${esc(stripSrc(s.photo, 900, 150))}" alt="" loading="lazy" decoding="async"></picture><span>${esc(s.name)}</span></a></h2>
+  <h2 class="sign" id="h-${s.slug}"><a href="${s.url}"><picture><source media="(min-width: 1180px)" srcset="${esc(stripSrc(s.photo, 1600, 150))}"><img src="${esc(stripSrc(s.photo, 900, 150))}" alt=""${i < 2 ? '' : ' loading="lazy"'} decoding="async"></picture><span>${esc(s.name)}</span></a></h2>
   ${cabinet(s.wall.map((shelf) => ({ shelf })), { named, eager: i < 2 })}
 </section>`
     )
