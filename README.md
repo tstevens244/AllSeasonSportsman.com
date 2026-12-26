@@ -45,6 +45,16 @@ npm run dev            # http://localhost:8788 with the Functions and local data
 * Category paths from Sellbrite (e.g. `Sporting Goods > Hunting > Gun Parts > Pistol`) become menus and breadcrumbs through `categoryMap` in `config/site.js`.
 * Product photos come straight from Sellbrite's image CDN. Products with no photo get a placeholder.
 
+### Logo, favicon and share picture
+
+| File | Used for |
+|---|---|
+| `public/img/logo.svg` | Header logo. `logo.png` is the same logo for search engines. |
+| `public/favicon.ico`, `public/favicon.svg`, `public/apple-touch-icon.png` | Browser tab, Google results and phone home screen. Google does not list SVG as a supported favicon, so keep the `.ico`. |
+| `public/img/share-card.png` | Picture shown when someone shares a link to any page that isn't a product (`shareImage` in `config/site.js`). |
+
+Product links share the product's own first photo. Products with no photo use the share picture. `shareTags()` in `src/templates/layout.js` writes the tags.
+
 ### Product copy
 
 Sellbrite descriptions are thin, so the site can use its own copy from `data/copy/<SKU>.json`. `npm run copy -- --limit 25` writes these with Claude (needs `ant auth login` or `ANTHROPIC_API_KEY`; about a cent per product). It never overwrites a file, so edits are safe. Every generated file says `"reviewed": false` until someone checks it. The prompt tells Claude not to invent fitment or specs.

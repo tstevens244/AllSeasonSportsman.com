@@ -118,6 +118,19 @@ export const brandAliases = {
 
 export const topCategories = ['Gun Parts', 'Reloading', 'Cleaning & Lube', 'Gun Accessories', 'Optics', 'Hunting', 'Other Gear'];
 
+// Picture that shows when a link to the site is shared (texts, Facebook, X and so on).
+// Product pages use the product's own photo; products with no photo use this one.
+// Apps remember pictures by address, so if you change the picture, give the file a new name.
+export const shareImage = {
+  path: '/img/share-card.png',
+  width: 1200,
+  height: 630,
+  alt: 'All Season Sportsman: gun parts, reloading and hunting',
+  // Apps need a full address that already works, so this stays on the Cloudflare address
+  // until allseasonsportsman.com is connected. After that, site.url works too.
+  origin: 'https://allseasonsportsman.pages.dev',
+};
+
 // Lifestyle imagery for the home and category pages only (never product pages).
 // Photos are free-licence Unsplash photos (https://unsplash.com/license: commercial use,
 // no attribution needed), loaded from Unsplash's image CDN. Swap in your own photos or

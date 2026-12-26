@@ -110,7 +110,7 @@ ${
       '@type': 'Organization',
       name: site.legalName,
       url: site.url,
-      logo: site.url + '/img/logo-mark.svg',
+      logo: site.url + '/img/logo.png',
       email: site.contactEmail,
     },
     {
