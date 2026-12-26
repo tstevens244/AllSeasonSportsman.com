@@ -2,6 +2,7 @@
 // in shop.js.
 import { site, shipping, catalog as catalogCfg, payments } from '../../config/site.js';
 import { formatPrice } from '../lib/rules.js';
+import { itemTitle } from '../lib/titles.js';
 import { layout, esc, jsonLd, breadcrumbs } from './layout.js';
 import { PLACEHOLDER_IMG, productLines, stockBadge } from './parts.js';
 
@@ -123,7 +124,7 @@ export function productPage({ nav, p, related }) {
   });
 
   return layout({
-    title: `${p.name} | ${site.name}`,
+    title: `${itemTitle(p)} | ${site.name}`,
     description: p.metaDescription,
     path: p.url,
     nav,

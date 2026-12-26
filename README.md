@@ -102,7 +102,7 @@ Reading is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pag
 
 ## SEO
 
-* One page per product at `/p/<name>-<sku>/` with a unique title, meta description, canonical URL, Open Graph tags and `Product` + `Offer` structured data (price, stock, condition, free shipping, handling and transit time).
+* One page per product at `/p/<name>-<sku>/` with a unique title (`src/lib/titles.js` puts the part number right after the brand), meta description, canonical URL, Open Graph tags and `Product` + `Offer` structured data (price, stock, condition, free shipping, handling and transit time).
 * `BreadcrumbList` on every product, shelf and guide page; `Organization` and `WebSite` with a site search box on the home page; `CollectionPage` on sections, shelves, guns, calibers and brands.
 * `sitemap.xml` and `robots.txt` (cart, checkout, account and API are blocked).
 * Guides (`content/guides/*.md`) for how-to content. Policy pages live in `content/pages/*.md`.
