@@ -15,6 +15,15 @@ export const byDefault = (a, b) => Number(b.inStock) - Number(a.inStock) || byTe
 /** ".38 Special" and "#4" sort by their number. */
 const bySize = (a, b) => byText(a.variant.replace(/^[.#]/, ''), b.variant.replace(/^[.#]/, ''));
 
+/** Rough bullet size in thousandths of an inch: 7mm goes after .270, and 30-06 before .338. */
+function caliberSize({ variant }) {
+  const [, digits, mm] = variant.match(/^\.?(\d+(?:\.\d+)?)( ?mm)?/i) || [];
+  if (!digits) return Infinity;
+  if (mm || digits.includes('.') || digits.length === 1) return Number(digits) / 0.0254;
+  return digits.length === 2 ? Number(digits) * 10 : Number(digits);
+}
+const byCaliber = (a, b) => caliberSize(a) - caliberSize(b) || bySize(a, b);
+
 const CARTRIDGE = /winchester|remington|\bmag(num)?\b|creedmoor|springfield|\bacp\b|special|\bspec\b|\bcolt\b|hornet|calib(er|re)|weatherby|savage|luger|s&w|\bbmg\b/i;
 
 /** What to call the sizes of a family: "calibers", "gauges", "colors", "finishes"... */
@@ -56,8 +65,8 @@ function nameProducts(products) {
       p.variant = `${p.variant} (${p.sku})`;
       p.name = `${p.name} (${p.sku})`;
     }
-    f.sizes.sort(bySize);
     f.word = sizeWord(f.sizes.map((p) => p.variant));
+    f.sizes.sort(f.word === 'calibers' ? byCaliber : bySize);
     f.url = f.holder ? f.holder.url : `/p/${slugify(f.name).slice(0, 60).replace(/-+$/, '')}-sizes/`;
     f.brand = f.sizes[0].brand;
     f.image = (f.holder && f.holder.images[0]) || (f.sizes.find((p) => p.images[0]) || { images: [] }).images[0] || '';
@@ -78,7 +87,7 @@ export function toLines(products) {
   for (const p of products.filter((x) => x.inStock)) {
     const sizes = p.family ? byFamily.get(p.family) : [];
     if (sizes.length < GROUP_FROM) inStock.push({ name: p.name, product: p });
-    else if (sizes[0] === p) inStock.push({ name: p.family.name, family: p.family, sizes: [...sizes].sort(bySize) });
+    else if (sizes[0] === p) inStock.push({ name: p.family.name, family: p.family, sizes: p.family.sizes.filter((x) => sizes.includes(x)) });
   }
   inStock.sort((a, b) => byText(a.name, b.name));
   return { inStock, outOfStock: products.filter((p) => !p.inStock).sort(byDefault) };

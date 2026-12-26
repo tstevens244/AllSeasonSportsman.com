@@ -117,6 +117,11 @@ test('sizes of one thing share a line, and the empty listing that held them is n
   assert.deepEqual(outOfStock.map((p) => p.sku), ['90509']);
 });
 
+test('calibers go by bullet size, whether they are in inches or millimeters', () => {
+  const s = store(['7mm Remington Magnum', '308 Winchester', '30-06 Springfield', '222 Remington', '6.5 Creedmoor', '270 Winchester', '9mm Luger', '45 ACP'].map((c, i) => [`9010${i}`, `${DIE} (${c}~9010${i})`, 'Lee Precision']));
+  assert.deepEqual(s.families[0].sizes.map((p) => p.variant), ['222 Remington', '6.5 Creedmoor', '270 Winchester', '7mm Remington Magnum', '30-06 Springfield', '308 Winchester', '9mm Luger', '45 ACP']);
+});
+
 test('two in stock are shown as they are', () => {
   const s = store(dies.slice(0, 3));
   assert.equal(toLines(s.shelves.find((x) => x.name === 'Dies').products).inStock.length, 2);
