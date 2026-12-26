@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeNoCA, quoteCart, normalizeState } from '../src/lib/rules.js';
-import { normalizeProduct, slugify, cleanName } from '../src/lib/catalog.js';
+import { normalizeProduct, slugify, cleanName, tidyModelNumbers } from '../src/lib/catalog.js';
 import { shipping, californiaRule } from '../config/site.js';
 import { buildVeeqoOrder } from '../functions/_lib/veeqo.js';
 
@@ -83,6 +83,45 @@ test('"Does not apply" is not a model number', () => {
   assert.equal(model("Doesn't apply"), '');
   assert.equal(model('N/A'), '');
   assert.equal(model(' SP07496 '), 'SP07496');
+});
+
+test('each part shows its own model number, not the ones of its other sizes', () => {
+  // Part number, what Sellbrite says, what the store should show.
+  const cases = [
+    // One list on every size.
+    ['MAG406', 'MAG406, MAG407', 'MAG406'],
+    ['MAG407', 'MAG406, MAG407', 'MAG407'],
+    ['6.1mm-SP00154', 'SP00154, SP00182', 'SP00154'],
+    ['6.5mm-SP00182', 'SP00154, SP00182', 'SP00182'],
+    ['90114', '90114, 90139....', '90114'],
+    ['90139', '90114, 90139....', '90139'],
+    ['90814', '90114, 90139....', ''],
+    ['R15', 'R15, R15S', 'R15'],
+    ['R15S', 'R15, R15S', 'R15S'],
+    // The number of one size on the others.
+    ['390556', '390556', '390556'],
+    ['390541', '390556', ''],
+    ['112055190', '112055190', '112055190'],
+    ['112055191', '112055190', ''],
+    // Words.
+    ['33324', 'Glock Dummy Rounds', ''],
+    ['M2.0 SMALL', 'Backstrap Grip Palmswell', ''],
+    // These are right as they are: maker's numbers, packs of one part, and sets.
+    ['510FDE', 'MAG510-FDE', 'MAG510-FDE'],
+    ['21-13938', 'BSDKKAPPR', 'BSDKKAPPR'],
+    ['CLP-PS', 'CLP-PS', 'CLP-PS'],
+    ['14706~2-PACK', '14706', '14706'],
+    ['14706~3-PACK', '14706', '14706'],
+    ['WC Buffer-X2', '2B', '2B'],
+    ['WC Buffer-X4', '2B', '2B'],
+    ['V8-F64S-CR3C', '10875', '10875'],
+    ['10875-3 PACK BUNDLE', '10875', '10875'],
+    ["Hoppe's Bundle 1003 & 1102N", '1003, 1102N', '1003, 1102N'],
+    ['SP07079', 'SP07079, SP05946', 'SP07079, SP05946'],
+    ['NO-NUMBER', '', ''],
+  ];
+  const products = tidyModelNumbers(cases.map(([sku, modelNumber]) => ({ sku, modelNumber })));
+  assert.deepEqual(products.map((p) => [p.sku, p.modelNumber]), cases.map(([sku, , shown]) => [sku, shown]));
 });
 
 test('Veeqo order body has the fields Veeqo needs', () => {

@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { site, catalog as catalogCfg, shipping, californiaRule, brandAliases, payments } from '../config/site.js';
-import { normalizeProduct, slugify } from '../src/lib/catalog.js';
+import { normalizeProduct, slugify, tidyModelNumbers } from '../src/lib/catalog.js';
 import { buildStore, byDefault, relatedTo } from '../src/lib/store.js';
 import { parseFrontMatter, renderMarkdown } from '../src/lib/markdown.js';
 import { useAssets } from '../src/templates/layout.js';
@@ -93,6 +93,7 @@ async function main() {
   let products = raw
     .map((r) => normalizeProduct(r, { californiaRule, copy: copy[r.sku] }))
     .filter((p) => p.price > 0 && !seen.has(p.sku) && seen.add(p.sku));
+  tidyModelNumbers(products);
   if (catalogCfg.hideOutOfStock) products = products.filter((p) => p.inStock);
 
   // One spelling per brand: apply aliases, then use the most common capitalisation.
