@@ -5,7 +5,11 @@
 // trigger housing under "Cleaning Supplies" and Lee dies under "SportAndRecreationOther").
 // So the store reads the product's BRAND and NAME, which always say what the item is.
 //
-// To move one product: tag it in Sellbrite with "shelf: Springs". The tag always wins.
+// New products sort themselves the same way. When no rule knows what something is, it still
+// goes to the right section, on that section's `general` shelf, and onto the list at
+// /admin/shelves/ until it has a shelf of its own.
+//
+// To move one product: add its part number to `placed` below.
 // To move a kind of product: change a rule below. Rules run top to bottom and the first
 // match wins, so keep specific rules above general ones. `npm run shelves` prints where
 // everything lands and lists anything no rule matched.
@@ -15,9 +19,12 @@
  * public/img/). focus says which part to keep when it's cut to a strip: 0 is the top, 1 the
  * bottom. Each shelf's own small photo is public/img/shelves/<name>.webp.
  *
- * Order here is the order on the page. Keep every section at 6 or 12 shelves: the wall is
- * 6 across on a computer and 3 across on a phone, so those numbers leave no gaps.
- * A shelf with nothing in stock hides itself until something comes back.
+ * Order here is the order on the page. The rows of the wall always fill up, but it looks best
+ * with 6 or 12 shelves in a section. A shelf with nothing in stock hides itself until
+ * something comes back.
+ *
+ * general: the shelf for things that belong in the section but that no rule knows. The ones
+ * called "More ..." stay hidden until something lands there.
  */
 export const sections = [
   {
@@ -36,7 +43,9 @@ export const sections = [
       'Pins & Screws',
       'Choke Tubes & Plugs',
       'Gun Tools',
+      'More Gun Parts',
     ],
+    general: 'More Gun Parts',
   },
   {
     name: 'Reloading',
@@ -54,12 +63,15 @@ export const sections = [
       'Shotshell Loading',
       'Casting & Bullet Pullers',
       'Manuals & Books',
+      'More Reloading',
     ],
+    general: 'More Reloading',
   },
   {
     name: 'Cleaning & Lube',
     photo: { unsplash: '1788545842660-78d6f7666c0a', alt: 'Rifle parts with cleaning supplies and cotton swabs on a mat', focus: 0.14 },
-    shelves: ['Gun Oil, CLP & Solvent', 'Grease', 'Patches', 'Brushes, Swabs & Jags', 'Cloths & Wipes'],
+    shelves: ['Gun Oil, CLP & Solvent', 'Grease', 'Patches', 'Brushes, Swabs & Jags', 'Cloths & Wipes', 'Rods, Kits & More'],
+    general: 'Rods, Kits & More',
     // Shelves that live in another section but get looked for here too.
     alsoShow: ['Muzzleloader Cleaning'],
   },
@@ -74,21 +86,26 @@ export const sections = [
       'Muzzleloader Cleaning',
       'Muzzleloader Tools & Parts',
     ],
+    general: 'Muzzleloader Tools & Parts',
   },
   {
     name: 'Gun Accessories',
     photo: { unsplash: '1664786617506-8a359fe82e9e', alt: 'Two old revolvers in a display case', focus: 0.5 },
-    shelves: ['Speedloaders', 'Moon Clips', 'Magazine Loaders', 'Slings & Swivels', 'Rails & Covers', 'Scope Bases & Mounts', 'Lights & Lasers'],
+    shelves: ['Speedloaders', 'Moon Clips', 'Magazine Loaders', 'Slings & Swivels', 'Rails & Covers', 'Scope Bases & Mounts', 'Lights & Lasers', 'More Accessories'],
+    general: 'More Accessories',
   },
   {
     name: 'Range & Hunting',
     photo: { unsplash: '1735594970075-e613ca75c567', alt: 'Hunter aiming a rifle in a field', focus: 0.42 },
     shelves: ['Ammo Boxes & Snap Caps', 'Cases & Pouches', 'Safes, Locks & Keys', 'Hunting & Archery', 'Hats, Shirts & Stickers', 'Knives, Mugs & More'],
+    general: 'Knives, Mugs & More',
   },
 ];
 
-/** Where a product goes when no rule matches. `npm run shelves` lists these. */
-export const fallbackShelf = 'Knives, Mugs & More';
+/** Products put on a shelf by hand, by part number (the SKU in Sellbrite). This always wins. */
+export const placed = {
+  // '27-600': 'Springs',
+};
 
 // Words that mean "this is for a muzzleloader", whoever makes it.
 const MUZZLE = /\b(cva|traditions|knight|thompson ?\/? ?center|t\/c|blackpowder products|muzzleload\w*|black ?powder|flintlock|ramrod|breech plug|musket|pyrodex)\b/i;
@@ -105,9 +122,10 @@ export const shelfRules = [
   { shelf: 'Hunting & Archery', match: /\bdvd\b|deer hunting/i },
   { shelf: 'Manuals & Books', match: /\bhandbook\b|\b(re)?loading (manual|guide)\b|annual manual|reference guide|\b(\d+(st|nd|rd|th)|revised) edition\b|long range shooting|ballistic software/i },
   { shelf: 'Hats, Shirts & Stickers', match: /\bt-?shirt\b|\bshirt\b|\bhats?\b|\bbeanie\b|\bknit cap\b|\bsticker\b|\bdecal\b|\bsafety cap\b|cap w\/ ?buckmark|medallion, pewter/i },
+  { shelf: 'Case Lube & Prep', match: /\b(case|brass|vibratory|rotary|turbo)\b.*\btumbler|tumbling|(cob|walnut)( shell)? media|case (cleaner|cleaning|polish)|brass polish|ultrasonic|sonic cleaner/i },
   { shelf: 'Knives, Mugs & More', match: /tumbler|koozie|can cooler|\bmug\b|\bcooler\b|\bknife\b|\bknives\b|machete|sharpener|ka-?bar\b|spork|bottle opener|^yeti\b/i },
   { shelf: 'Ammo Boxes & Snap Caps', match: /dummy training rounds|snap caps?\b/i },
-  { shelf: 'Hunting & Archery', match: /fletch|bow ?string|string wax|tenpoint|bear x\b|broadhead|field dressing|trail (marking|cam)|stealth cam|\bdeer\b|\bgrunt\b|game bag|blind kit|hunting backpack|quarter bags|turkey call|airgun pellets|binocular/i },
+  { shelf: 'Hunting & Archery', match: /fletch|bow ?string|string wax|tenpoint|bear x\b|broadhead|field dressing|trail (marking|cam)|stealth cam|\bdeer\b|\bgrunt\b|game bag|blind kit|hunting backpack|quarter bags|turkey call|airgun pellets|binocular|trigger stick/i },
   { shelf: 'Knives, Mugs & More', match: /(safety|shooting)[ /-]*(shooting )?glasses|ear (muffs|plugs)/i },
 
   // ----- Muzzleloading -----
@@ -139,6 +157,7 @@ export const shelfRules = [
   { shelf: 'Bullet & Length Gauges', match: /comparator|overall length|\boal\b|modified case|headspace|anvil base/i },
   { shelf: 'Shell Holders', match: /shell ?holders?\b|shell ?plate/i },
   { shelf: 'Decapping Dies & Pins', match: /decap|depriming|expander|zip spindle/i },
+  { shelf: 'Dies', match: /\bbushing (neck|full[- ]length|sizing|sizer|body)\b.*\bdies?\b/i },
   { shelf: 'Press Parts & Lock Rings', match: /\block(ing)? rings?\b|bushings?\b(?=.*(press|die|breech|lock-n-load))|(press|die|breech|lock-n-load|quick change|t-7).*bushings?\b|die (storage )?box|-die (storage )?(box|container)|die blocks|bushing storage/i, not: /headspace|quad-lock|1911/i },
   { shelf: 'Case Lube & Prep', match: /case (sizing )?(lube|wax)|sizing (die )?wax|(sizing|resizing) (lube|lubricant)|lube pad|neck brush|primer pocket|\bmica\b|dry neck lube|stuck case|unique case|(loading|reloading) block|counter mat/i },
   { shelf: 'Powder Measures & Funnels', match: /auto-?disk|auto ?drum|\bpowder\b|charge bar|dipper|funnel|trickle|\bscale\b|\brotor\b|hopper|charging die|drum set|drop tube|bead chain/i, not: /powder coated/i },
@@ -160,8 +179,9 @@ export const shelfRules = [
   { shelf: 'Gun Oil, CLP & Solvent', match: /\boil\b|\bclp\b|lubricant|protectant|gun lube|frog ?lube|break-?free|ultima-lube|solvent|degreaser|copper remover|ballistol/i },
 
   // ----- Gun parts -----
-  { shelf: 'Choke Tubes & Plugs', match: /\bchoke\b|shotgun plug|shotgun magazine plug|2-shot extension|gas o-ring/i },
-  { shelf: 'Gun Tools', match: /\btools?\b|wrench|screwdriver|\bjig\b|parts tray|armorers/i, not: /& mini screwdriver/i },
+  { shelf: 'Choke Tubes & Plugs', match: /\bchoke\b|shotgun plug|shotgun magazine plug|2-shot extension/i },
+  { shelf: 'Gun Tools', match: /\btools?\b|wrench|screwdriver|\bjig\b|parts tray|armorers|\bpunch(es)?\b/i, not: /& mini screwdriver/i },
+  { shelf: 'Slide, Barrel & Action', match: /shell (lifter|elevator|stop)|\belevator\b(?=.*(gauge|\bga\b))|(shotgun|mossberg|remington|winchester).*\belevator\b/i, not: /sight/i },
   { shelf: 'Sights', match: /\bsights?\b|elevator/i },
   { shelf: 'Magazines', match: /\bmag(azine)?\b/i, and: /\d+[ -]?(rd|round)s?\b/i, not: /floor ?plate|follower|\btube\b|spring|release|dust cover/i },
   { shelf: 'Magazines', match: /\b\d+[- ]round (steel )?(black|blue)$/i },
@@ -180,6 +200,41 @@ export const shelfRules = [
   { shelf: 'Rails & Covers', match: /\brails?\b|m-?lok|picatinny|\brvg\b/i },
   { shelf: 'Slide, Barrel & Action', match: /\bslide\b|barrel|takedown|locking block|\blink\b|finger lever|feedthroat|bolt (stop|lock)|base pin|\blatch\b|carrier/i },
   { shelf: 'Pins & Screws', match: /plunger|\bplug\b|\bband\b|collar|bushing|\bretainer\b/i },
+
+  // ----- Plainer words, once nothing above fits -----
+  { shelf: 'Lights & Lasers', match: /(weapon|tactical|gun|rail|pistol|rifle) ?lights?\b|\btlr-?\d|\b(red|green) laser/i },
+  { shelf: 'Scope Bases & Mounts', match: /\brings?\b.*\b(1[ -]?inch|1 ?in|30 ?mm|34 ?mm)\b|\b(1[ -]?inch|1 ?in|30 ?mm|34 ?mm)\b.*\brings?\b|rifle ?scope|spotting scope|red dot/i, not: /o-?ring/i },
+  { shelf: 'Cases & Pouches', match: /\b(rifle|shotgun|pistol|gun|soft|hard|takedown|scoped|tactical)\b.*\bcase\b|\bscabbard\b|\bpouch\b/i },
+  { shelf: 'Case Lube & Prep', match: /(loading|reloading|case|universal) (tray|block)/i },
+  { shelf: 'Hunting & Archery', match: /(box|game|duck|goose|elk|predator|crow|mouth) calls?\b|\bcaller\b|decoy|\bscent|tree ?stand|\barrows?\b|\bquiver\b|crossbow|ground blind|game camera|trophy cam/i },
+  { shelf: 'Slide, Barrel & Action', match: /charging handle|cocking (handle|piece)|\bbolt\b|loading gate|cartridge (stop|guide|interrupter|lifter|cutoff)|\bgas\b.*\b(ring|o-?ring|seal|block|tube|piston|system|cylinder|valve)s?\b|muzzle (brake|device)|compensator|flash (hider|suppressor)|thread protector|\bcylinder\b|\bcrane\b|\byoke\b|side ?plate|\bpiston\b|(operating|op|action) (rod|bar)|dust cover|decock/i },
+  { shelf: 'Triggers & Hammers', match: /\bsafet(y|ies)\b|\bselector\b/i, not: /glasses|harness|\bvest\b|\bflag\b|\block\b/i },
+  { shelf: 'Gun Tools', match: /\bvi[cs]e\b|bench block|torque driver|bore sighter/i },
+];
+
+/**
+ * When no rule above knows an item, a word in its name can still say which section it belongs
+ * in. First match wins. After this a gun in the name means Gun Parts, then Sellbrite's
+ * category decides, then whatever the brand usually makes.
+ */
+export const sectionWords = [
+  ['Muzzleloading', /\bsabots?\b|power ?belt/i],
+  ['Cleaning & Lube', /\bclean(er|ing)?\b|bore ?(snake|guide|light|mop|stix)|\bblu(e)?ing\b|(gun|cold|perma) ?blue\b|\brust\b|scrubber|\bcleaning\b/i],
+  ['Reloading', /\breload(ing)?\b|\bbullets\b|projectiles|\b\d+ ?(gr|grain)\b|\bbrass\b.*\b(ct|count|pack|pk|cases|\d{2,})\b|\b(unprimed|primed|virgin) |\bhulls?\b|\bwads?\b/i],
+  ['Range & Hunting', /\btargets?\b|\bclays?\b|thrower|shoot-?n-?c|\bear ?muffs?\b|hearing|\bhunt(er|ers|ing)?\b|\bcamo\b|\bboots?\b|\bgloves?\b|\bvest\b|harness|\bammo\b/i],
+  ['Gun Accessories', /bi-?pod|tri-?pod|mono-?pod|shooting (rest|stick|bag|mat)|gun (rest|rack|lock)|\bscope\b|\boptics?\b|reflex|holographic|\bmounts?\b|holster|\bbelt\b|\blaser\b|\blens\b/i],
+  ['Gun Parts', /\bar-?(15|10)\b|\bak-?47\b|\bsks\b|\bparts? kit\b|\breceiver\b|\bframe\b|\boem\b|\bfactory (part|original)|\blever\b/i],
+];
+
+/** Which section a Sellbrite category means. First match wins; the paths come from eBay. */
+export const sectionCategories = [
+  ['Range & Hunting', /\b(books?|dvds?|movies|software|decals?|shirts?|clothing|apparel|hats?|home & garden|business)\b/i],
+  ['Muzzleloading', /black ?powder|muzzleload/i],
+  ['Reloading', /reload|bullet|primer|powder measure|case (trim|prep)|\bdies?\b|press/i],
+  ['Cleaning & Lube', /clean|gun oil|lubric|solvent|\bbore\b/i],
+  ['Gun Parts', /gun parts|^parts$|(rear|front) sight|barrel|choke|grip|stock|recoil pad|magazine(?! pouch)|trigger|spring/i],
+  ['Gun Accessories', /scope|optic|laser|sights|light|red dot|mount|holster|sling|swivel|bipod|speed ?loader|gun accessories|tactical/i],
+  ['Range & Hunting', /ammo (box|pouch|can)|safe|security|shooting|gun case|target|airgun|hunting|camping|hiking|outdoor|calls?\b|decoy|archery|knives/i],
 ];
 
 /**

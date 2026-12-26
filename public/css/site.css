@@ -116,7 +116,10 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
 .sign span { position: relative; font-size: 1.4rem; letter-spacing: .04em; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 .sign a::after { content: 'See all ›'; position: relative; margin-left: auto; font: 600 .9rem var(--body); letter-spacing: 0; text-transform: none; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 .cab { list-style: none; margin: 0; padding: 0 1px 1px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
-.wall .cab, .wall-one .cab { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* On the wall every row fills up, however many shelves there are: the tiles in a short last
+   row are wider. --across is set by cabinet() in parts.js. */
+.wall .cab, .wall-one .cab { display: flex; flex-wrap: wrap; }
+.wall .cab li, .wall-one .cab li { flex: 1 0 calc(100% / var(--across) - 2px); min-width: 0; }
 .cab li { margin: 0 -1px -1px 0; border: 1px solid var(--line); background: #fff; }
 .cab a { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 8px 3px 6px; color: var(--charcoal); text-align: center; text-decoration: none; }
 .cab img { width: min(82%, 116px); aspect-ratio: 4 / 3; object-fit: contain; transition: transform .18s ease-out; }
@@ -316,6 +319,7 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
 .co-errors ul { padding-left: 1.2em; }
 .auth-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .auth-cols form { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 18px 18px; }
+.scroll-x { overflow-x: auto; }
 .orders-table { width: 100%; border-collapse: collapse; background: #fff; }
 .orders-table td, .orders-table th { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; }
 
@@ -381,7 +385,8 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
   .jump img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .68; }
   .jump span { position: relative; font: 600 1.08rem/1 var(--head); letter-spacing: .02em; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.6); }
   .wall { gap: 14px; margin-top: 12px; }
-  .wall .cab, .wall-one .cab, .cab { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cab { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wall .cab li, .wall-one .cab li { flex-basis: calc(100% / 3 - 2px); }
   .cab a { padding: 6px 3px 5px; }
   .cab img, .wall-one .cab img { width: min(78%, 96px); }
   .cab span, .wall-one .cab span { font-size: 1.03rem; }

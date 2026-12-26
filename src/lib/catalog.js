@@ -45,6 +45,9 @@ function toList(v) {
   return [];
 }
 
+/** eBay makes sellers write something, so "Does not apply" and "N/A" mean the field is empty. */
+const realValue = (v) => { const s = String(v || '').trim(); return /^(does ?n[o']t apply|n\/?a|none|unknown|-+)$/i.test(s) ? '' : s; };
+
 /**
  * raw: one record from data/products.json (written by scripts/sync-sellbrite.mjs) or the sample file.
  * copy: optional site-side copy for this SKU from data/copy/<SKU>.json.
@@ -56,8 +59,8 @@ export function normalizeProduct(raw, { californiaRule, copy }) {
     sku: String(raw.sku).trim(),
     name,
     brand: decodeEntities(raw.brand).trim(),
-    manufacturer: String(raw.manufacturer || '').trim(),
-    modelNumber: String(raw.model_number || '').trim(),
+    manufacturer: realValue(raw.manufacturer),
+    modelNumber: realValue(raw.model_number),
     upc: /^\d{8,14}$/.test(String(raw.upc || '').trim()) ? String(raw.upc).trim() : '',
     condition: /used|pre-?owned/i.test(raw.condition || '') ? 'Used' : /refurb/i.test(raw.condition || '') ? 'Refurbished' : 'New',
     conditionNote: String(raw.condition_note || '').trim(),
@@ -70,6 +73,8 @@ export function normalizeProduct(raw, { californiaRule, copy }) {
     tags: toList(raw.tags),
     attributes: raw.custom_attributes && typeof raw.custom_attributes === 'object' ? raw.custom_attributes : {},
     images: toList(raw.image_list),
+    // Only used when the name doesn't say what the product is. See src/lib/shelves.js.
+    sourceCategory: decodeEntities(raw.category_name).trim(),
   };
   // SKU always kept at the end so long names can't collide.
   product.slug = `${slugify(name).slice(0, 60).replace(/-+$/, '')}-${slugify(product.sku)}`;

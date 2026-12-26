@@ -103,7 +103,7 @@ async function main() {
       name: p.name,
       brand: firstNonEmpty(p.brand, ''),
       manufacturer: firstNonEmpty(p.manufacturer, ''),
-      model_number: firstNonEmpty(p.model_number, ''),
+      model_number: firstNonEmpty(p.manufacturer_model_number, p.model_number, ''),
       category_name: firstNonEmpty(p.category_name, p.category, ''),
       price: firstNonEmpty(p.price, 0),
       msrp: firstNonEmpty(p.msrp, 0),

@@ -111,9 +111,37 @@ export function relatedTo(p, products, limit = 6) {
   return scored.map(([, o]) => o).filter((o) => !o.family || (!seen.has(o.family) && seen.add(o.family))).slice(0, limit);
 }
 
+/** Map of brand to the section most of its products are in, for brands we know well enough. */
+function usualSections(products, places) {
+  const tally = new Map();
+  products.forEach(({ brand }, i) => {
+    if (!brand || !places[i].matched) return;
+    const sections = tally.get(brand) || new Map();
+    sections.set(places[i].section, (sections.get(places[i].section) || 0) + 1);
+    tally.set(brand, sections);
+  });
+  const usual = new Map();
+  for (const [brand, sections] of tally) {
+    const [section, n] = [...sections].sort((a, b) => b[1] - a[1])[0];
+    const all = [...sections.values()].reduce((a, b) => a + b, 0);
+    if (all >= 3 && n / all >= 2 / 3) usual.set(brand, section);
+  }
+  return usual;
+}
+
+/** shelve() for every product, in the same order. */
+function placeAll(products) {
+  const place = (p, brandSection) =>
+    shelve({ sku: p.sku, name: p.listingName, brand: p.brand, tags: p.tags, attributes: p.attributes, category: p.sourceCategory }, brandSection);
+  const places = products.map((p) => place(p));
+  const usual = usualSections(products, places);
+  return places.map((x, i) => (x.why === 'nothing' && usual.has(products[i].brand) ? place(products[i], usual.get(products[i].brand)) : x));
+}
+
 /**
  * products: from normalizeProduct(). Each one gains: listingName, variant, family, shelf,
- * section, categoryPath, madeFor (guns and calibers). Its page address never changes.
+ * section, categoryPath, madeFor (guns and calibers), and placing (what shelve() returned).
+ * Its page address never changes.
  */
 export function buildStore(products) {
   const families = nameProducts(products);
@@ -137,20 +165,21 @@ export function buildStore(products) {
   const shelves = sections.flatMap((s) => s.shelves);
   const shelfByName = new Map(shelves.map((s) => [s.name, s]));
 
-  for (const p of products) {
-    const place = shelve({ name: p.listingName, brand: p.brand, tags: p.tags });
+  const places = placeAll(products);
+  products.forEach((p, i) => {
+    const place = places[i];
+    p.placing = place;
     p.shelf = shelfByName.get(place.shelf);
     p.section = p.shelf.section;
-    p.matched = place.matched;
     p.categoryPath = [p.section.name, p.shelf.name];
     p.category = p.section.name;
     // A .444 Marlin die is for a caliber, not for the gun named in it.
     const guns = p.section.name === 'Reloading' ? [] : place.guns;
     p.madeFor = [...guns, ...place.calibers].map((id) => fitById.get(id));
-    if (p.isHolder) continue; // shown through its sizes
+    if (p.isHolder) return; // shown through its sizes
     for (const shelf of [p.shelf, ...place.also.map((n) => shelfByName.get(n))]) shelf.products.push(p);
     for (const f of p.madeFor) f.products.push(p);
-  }
+  });
 
   for (const shelf of shelves) {
     shelf.products.sort(byDefault);

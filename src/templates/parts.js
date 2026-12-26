@@ -65,6 +65,9 @@ export function shelfPhoto(shelf) {
   return (shelf.products.find((p) => p.inStock && p.images[0]) || { images: [PLACEHOLDER_IMG] }).images[0];
 }
 
+/** How many shelves go side by side on a computer: one row for up to 7, two rows for up to 14. */
+export const across = (n) => Math.ceil(n / Math.ceil(n / 7));
+
 /**
  * Shelves as a grid of small photos.
  * tiles: [{ shelf, url, n }]. n is shown when given.
@@ -72,7 +75,7 @@ export function shelfPhoto(shelf) {
  * slide it from where it was to where it goes. A name may only be used once per page.
  */
 export function cabinet(tiles, { named = new Set(), eager = false } = {}) {
-  return `<ul class="cab">${tiles
+  return `<ul class="cab" style="--across:${across(tiles.length)}">${tiles
     .map(({ shelf, url = shelf.url, n }) => {
       const move = named.has(shelf.slug) ? '' : ` style="view-transition-name:s-${shelf.slug}"`;
       named.add(shelf.slug);

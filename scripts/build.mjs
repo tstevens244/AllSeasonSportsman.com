@@ -16,6 +16,7 @@ import { useAssets } from '../src/templates/layout.js';
 import { shelfPhoto } from '../src/templates/parts.js';
 import * as T from '../src/templates/pages.js';
 import * as Shop from '../src/templates/shop.js';
+import { placingPage } from '../src/templates/admin.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -157,6 +158,7 @@ async function main() {
     sitemap.push({ loc: section.url, priority: '0.8' });
   }
   for (const shelf of store.shelves) {
+    if (!shelf.products.length) continue; // "More Gun Parts" and the like, until something lands there
     await write(shelf.url, Shop.shelfPage({ nav, shelf }));
     if (shelf.inStock) sitemap.push({ loc: shelf.url, priority: '0.8' });
   }
@@ -201,6 +203,7 @@ async function main() {
   await write('/order/', T.orderPage({ nav }));
   await write('/account/', T.accountPage({ nav }));
   await write('/404.html', T.notFoundPage({ nav }));
+  await write('/admin/shelves/', placingPage({ nav, products, store }));
 
   // Search index: short keys keep it small. Loaded only when someone types in search.
   // h is the shelf's position in /js/shelves.js, f the guns and calibers.
@@ -244,11 +247,13 @@ async function main() {
   );
 
   // Catalog the checkout Function checks prices and stock against. Never trust the browser's prices.
-  // listing: the name in Sellbrite, when it differs (a test copy without keys builds from this file).
+  // listing: the name in Sellbrite, when it differs. category: Sellbrite's, when the sorting
+  // needed it. Both are for test copies, which have no keys and build from this file.
   const cat = {};
   for (const p of products) {
     cat[p.sku] = { sku: p.sku, name: p.name, price: p.price, qty: p.qty, noCA: p.noCA, url: p.url, image: p.images[0] || '', weightLb: p.weightLb, brand: p.brand };
     if (p.listingName !== p.name) cat[p.sku].listing = p.listingName;
+    if (!p.placing.matched && p.sourceCategory) cat[p.sku].category = p.sourceCategory;
   }
   await write('/data/catalog.json', JSON.stringify(cat));
   // When this stock snapshot was taken, so /api/stock can ask Sellbrite for changes since then.
@@ -273,8 +278,8 @@ async function main() {
 
   const oos = products.filter((p) => !p.inStock).length;
   const noCA = products.filter((p) => p.noCA).length;
-  const loose = products.filter((p) => !p.matched).length;
-  if (loose) console.log(`${loose} products matched no shelf rule. \`npm run shelves\` lists them.`);
+  const loose = products.filter((p) => !p.placing.matched).length;
+  if (loose) console.log(`${loose} products matched no shelf rule. They are listed at /admin/shelves/.`);
   console.log(
     `Built ${products.length} products (${oos} out of stock, ${noCA} no-CA), ${sitemap.length} sitemap URLs, ${guides.length} guides in ${Date.now() - started} ms`
   );

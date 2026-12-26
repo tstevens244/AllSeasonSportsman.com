@@ -26,6 +26,7 @@ export function toRecords(catalog) {
     image_list: p.image ? [p.image] : [],
     package_weight: p.weightLb,
     tags: p.noCA ? ['no-ca'] : [],
+    category_name: p.category || '',
   }));
 }
 

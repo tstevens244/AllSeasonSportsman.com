@@ -37,6 +37,6 @@ if (what === 'fits' && id) {
     console.log(`\n${section.name}: ${section.inStock} in stock`);
     for (const s of section.shelves) console.log(`  ${s.name.padEnd(30)} ${String(s.inStock).padStart(4)} in stock of ${s.products.length}`);
   }
-  const loose = products.filter((p) => !p.matched);
-  console.log(`\nNo rule matched ${loose.length}${loose.length ? `:\n${loose.map(line).join('\n')}` : ''}`);
+  const loose = products.filter((p) => !p.placing.matched);
+  console.log(`\nNo rule matched ${loose.length}${loose.length ? `:\n${loose.map((p) => `${line(p)}  -> ${p.shelf.name} (${p.placing.why})`).join('\n')}` : ''}`);
 }

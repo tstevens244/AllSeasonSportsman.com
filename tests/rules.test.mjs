@@ -77,6 +77,14 @@ test('normalizeProduct reads Sellbrite-shaped records', () => {
   assert.equal(slugify("Hoppe's No. 9 & Oil"), 'hoppes-no-9-and-oil');
 });
 
+test('"Does not apply" is not a model number', () => {
+  const model = (model_number) => normalizeProduct({ sku: 'A1', name: 'Part', price: '1.00', model_number }, { californiaRule }).modelNumber;
+  assert.equal(model('Does Not Apply'), '');
+  assert.equal(model("Doesn't apply"), '');
+  assert.equal(model('N/A'), '');
+  assert.equal(model(' SP07496 '), 'SP07496');
+});
+
 test('Veeqo order body has the fields Veeqo needs', () => {
   const body = buildVeeqoOrder(
     { id: 'AS-1', email: 'a@b.co', contact: { phone: '' }, shippingLabel: 'Free standard shipping', address: { name: 'Pat Doe', address1: '1 Main', city: 'Austin', state: 'TX', zip: '78701' }, lines: [{ sku: 'A', price: 1850, qty: 2 }] },

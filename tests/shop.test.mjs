@@ -3,12 +3,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { sections, shelfRules, alsoOn, gunFits, caliberFits, featuredFits, fallbackShelf } from '../config/shelves.js';
+import { sections, placed, shelfRules, alsoOn, sectionWords, sectionCategories, gunFits, caliberFits, featuredFits } from '../config/shelves.js';
 import { californiaRule } from '../config/site.js';
 import { shelve } from '../src/lib/shelves.js';
 import { splitName, findFamilies, plainText } from '../src/lib/names.js';
 import { normalizeProduct, slugify } from '../src/lib/catalog.js';
 import { buildStore, toLines, relatedTo, sizeWord } from '../src/lib/store.js';
+import { across } from '../src/templates/parts.js';
 import { toRecords } from '../scripts/test-copy-data.mjs';
 
 const shelves = sections.flatMap((s) => s.shelves);
@@ -21,7 +22,9 @@ const store = (rows) => {
 
 test('config/shelves.js only names shelves, guns and calibers that exist', () => {
   assert.equal(new Set(shelves).size, shelves.length, 'a shelf is listed twice');
-  assert.ok(shelves.includes(fallbackShelf));
+  for (const s of sections) assert.ok(s.shelves.includes(s.general), `"${s.name}" needs a general shelf`);
+  for (const s of Object.values(placed)) assert.ok(shelves.includes(s), `a product is placed on unknown shelf "${s}"`);
+  for (const [name] of [...sectionWords, ...sectionCategories]) assert.ok(sections.some((s) => s.name === name), `unknown section "${name}"`);
   for (const r of shelfRules) assert.ok(shelves.includes(r.shelf), `rule for unknown shelf "${r.shelf}"`);
   for (const a of alsoOn) for (const s of [a.shelf, ...a.from]) assert.ok(shelves.includes(s), `unknown shelf "${s}"`);
   for (const s of sections.flatMap((x) => x.alsoShow || [])) assert.ok(shelves.includes(s), `unknown shelf "${s}"`);
@@ -31,7 +34,9 @@ test('config/shelves.js only names shelves, guns and calibers that exist', () =>
 });
 
 test('every shelf has its photo', () => {
-  for (const s of shelves) assert.ok(existsSync(new URL(`../public/img/shelves/${slugify(s)}.webp`, import.meta.url)), `no photo for "${s}"`);
+  // These stay hidden until something new lands there, and then show that product's photo.
+  const onlyForNewThings = ['More Gun Parts', 'More Reloading', 'Rods, Kits & More', 'More Accessories'];
+  for (const s of shelves.filter((x) => !onlyForNewThings.includes(x))) assert.ok(existsSync(new URL(`../public/img/shelves/${slugify(s)}.webp`, import.meta.url)), `no photo for "${s}"`);
 });
 
 test('products land on the shelf a shopper would look on', () => {
@@ -56,10 +61,65 @@ test('small parts are also on the shelf of what they repair', () => {
   assert.deepEqual(shelve({ brand: 'GLOCK', name: 'Glock Trigger Housing Pin For Glock 17,19' }).also, ['Triggers & Hammers']);
 });
 
-test('a "shelf:" tag in Sellbrite wins over the rules', () => {
-  const thing = { brand: 'GLOCK', name: 'Glock Trigger Housing with Ejector' };
-  assert.equal(shelve({ ...thing, tags: ['Shelf: gun tools'] }).shelf, 'Gun Tools');
-  assert.equal(shelve({ ...thing, tags: ['shelf: No Such Shelf'] }).shelf, 'Triggers & Hammers');
+test('a shelf chosen by hand wins over the rules', () => {
+  const thing = { sku: 'X-1', brand: 'GLOCK', name: 'Glock Trigger Housing with Ejector' };
+  assert.equal(shelve({ ...thing, tags: ['Shelf: gun tool'] }).shelf, 'Gun Tools');
+  assert.equal(shelve({ ...thing, attributes: { Color: 'Black', shelf: 'pins and screws' } }).shelf, 'Pins & Screws');
+  placed['X-1'] = 'Springs';
+  assert.equal(shelve({ ...thing, tags: ['shelf: Gun Tools'] }).shelf, 'Springs');
+  delete placed['X-1'];
+  const wrong = shelve({ ...thing, tags: ['shelf: No Such Shelf'] });
+  assert.equal(wrong.shelf, 'Triggers & Hammers');
+  assert.equal(wrong.unknown, 'No Such Shelf');
+});
+
+test('kinds of things the store has never carried find a shelf', () => {
+  for (const [brand, name, shelf] of [
+    ['Wilson Combat', 'Wilson Combat 1911 Ambidextrous Thumb Safety Stainless', 'Triggers & Hammers'],
+    ['CMMG', 'CMMG AR-15 Charging Handle Mil-Spec', 'Slide, Barrel & Action'],
+    ['Mossberg', 'Mossberg 500 590 Elevator 12 Gauge', 'Slide, Barrel & Action'], // lifts shells, not a sight
+    ['Marlin', 'Marlin Rear Sight Elevator Marlin 882, 883, 336', 'Sights'],
+    ['Lyman', 'Lyman Turbo 1200 Case Tumbler 115V', 'Case Lube & Prep'], // not a drinking cup
+    ['RTIC', 'RTIC 20 oz Stainless Steel Vacuum Insulated Tumbler', 'Knives, Mugs & More'],
+    ['Redding', 'Redding Competition Bushing Neck Die 243 Winchester', 'Dies'],
+    ['Hornady', 'Hornady Lock-N-Load Die Bushings, 10 Pack', 'Press Parts & Lock Rings'],
+    ['Warne', 'Warne Maxima 30mm High QD Rings', 'Scope Bases & Mounts'],
+    ['Streamlight', 'Streamlight TLR-1 HL Weapon Light', 'Lights & Lasers'],
+    ['Plano', 'Plano Tactical 36" Long Gun Case', 'Cases & Pouches'],
+  ]) {
+    const place = shelve({ name, brand });
+    assert.equal(place.shelf, shelf, name);
+    assert.ok(place.matched, name);
+  }
+});
+
+test('an item no rule knows goes to the general shelf of the right section', () => {
+  const guess = (thing, brandSection) => { const { shelf, why, matched } = shelve({ brand: 'New Brand', ...thing }, brandSection); assert.equal(matched, false); return [shelf, why]; };
+  assert.deepEqual(guess({ name: 'Harris S-BRM 6-9 Inch Bipod' }), ['More Accessories', 'word']);
+  assert.deepEqual(guess({ name: 'Hoppe\'s Boresnake Pistol 9mm .38 .357' }), ['Rods, Kits & More', 'word']);
+  assert.deepEqual(guess({ name: 'Hornady XTP Bullets 9mm .355 124 Grain 100ct' }), ['More Reloading', 'word']);
+  assert.deepEqual(guess({ name: 'LimbSaver AirTech Precision-Fit Pad Remington 870' }), ['More Gun Parts', 'gun']);
+  assert.deepEqual(guess({ name: 'Henry Big Boy Loading Tube', category: 'Sporting Goods > Hunting > Gun Parts > Rifle' }), ['More Gun Parts', 'category']);
+  assert.deepEqual(guess({ name: 'Otis Ripcord', category: 'Sporting Goods > Hunting > Gun Cleaning > Other' }), ['Rods, Kits & More', 'category']);
+  assert.deepEqual(guess({ name: 'Great Plains Nipple', category: 'Sporting Goods > Hunting > Black Powder & Muzzleloading' }), ['Muzzleloader Tools & Parts', 'category']);
+  assert.deepEqual(guess({ name: 'Mystery Widget' }, 'Reloading'), ['More Reloading', 'brand']);
+  assert.deepEqual(guess({ name: 'Mystery Widget' }), ['Knives, Mugs & More', 'nothing']);
+});
+
+test('an unknown item can follow its brand, and its general shelf then joins the wall', () => {
+  const known = [1, 2, 3].map((n) => [`A${n}`, `Acme Seating Die ${n}`, 'Acme']);
+  const wall = (s, name) => s.sections.find((x) => x.name === name).wall.map((x) => x.name);
+  const before = store(known);
+  assert.ok(!wall(before, 'Reloading').includes('More Reloading'));
+  const after = store([...known, ['A9', 'Acme Mystery Widget', 'Acme']]);
+  assert.equal(after.get('A9').placing.why, 'brand');
+  assert.ok(wall(after, 'Reloading').includes('More Reloading'));
+  // Two products aren't enough to know what a brand makes.
+  assert.equal(store([...known.slice(0, 2), ['A9', 'Acme Mystery Widget', 'Acme']]).get('A9').placing.why, 'nothing');
+});
+
+test('the wall has one row for up to 7 shelves and two even rows for up to 14', () => {
+  assert.deepEqual([1, 5, 6, 7, 8, 11, 12, 13, 14, 15].map(across), [1, 5, 6, 7, 4, 6, 6, 7, 7, 5]);
 });
 
 test('guns and calibers come from the name, and only when it says so', () => {
