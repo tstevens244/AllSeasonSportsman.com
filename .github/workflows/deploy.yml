@@ -1,0 +1,54 @@
+# CI and scheduled stock refresh.
+#
+# Deploys are done by Cloudflare Pages' own Git integration (project "allseasonsportsman"):
+# every push builds and deploys automatically, and the build pulls live products and stock
+# from Sellbrite (read-only) using the SELLBRITE_TOKEN / SELLBRITE_SECRET secrets stored in
+# Cloudflare (Workers & Pages > allseasonsportsman > Settings > Variables and Secrets).
+#
+# This workflow:
+#   - runs the tests and an offline build on every push and pull request, and
+#   - every 3 hours, pings the Cloudflare deploy hook so the site rebuilds with fresh
+#     Sellbrite stock and prices. Needs the repository secret CF_PAGES_DEPLOY_HOOK
+#     (Settings > Secrets and variables > Actions). GitHub only runs scheduled
+#     workflows from the default branch, so the refresh starts once this is on main.
+#
+# 8 rebuilds a day is about 240 a month, inside Cloudflare's free 500 builds/month
+# with room for normal pushes.
+name: CI and stock refresh
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:offline
+
+  refresh-stock:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages rebuild
+        env:
+          HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "CF_PAGES_DEPLOY_HOOK not set yet; skipping."; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Rebuild requested."

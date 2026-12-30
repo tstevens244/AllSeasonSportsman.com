@@ -1,0 +1,12 @@
+# Cloudflare Pages project config. Secrets (VEEQO_API_KEY, ADMIN_TOKEN, ...) are set in the
+# Cloudflare dashboard or with `wrangler pages secret put`, never in this file.
+name = "allseasonsportsman"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# Customer accounts and orders. The id is not a secret: it only works from inside this
+# Cloudflare account. Tables are in schema.sql.
+[[d1_databases]]
+binding = "DB"
+database_name = "allseasonsportsman"
+database_id = "a3587a66-4083-4ab4-acc7-2e10965dded8"
