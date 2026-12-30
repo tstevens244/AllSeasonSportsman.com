@@ -171,3 +171,13 @@ function fromAddress() {
 }
 addEventListener('hashchange', fromAddress);
 fromAddress();
+if (current) {
+  // The store's fonts change the height of what's above the drawing. Line it up again once
+  // they're there, unless the page has moved or another part was picked by then.
+  const [n, y] = [current, scrollY];
+  document.fonts.ready.then(() => {
+    if (n !== current || y !== scrollY) return;
+    box.scrollIntoView({ block: 'start' });
+    show(n, true);
+  });
+}
