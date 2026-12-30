@@ -27,15 +27,18 @@ export function breadcrumbs(items) {
 }
 
 /**
- * Tags apps read when someone shares a link. Pages that pass ogImage (products) show that
- * photo; every other page shows the store's share graphic.
+ * Tags apps read when someone shares a link. Pages that pass ogImage show that photo: an
+ * address (products), or { url, width, height, alt }. Every other page shows the store's
+ * share graphic.
  */
 export function shareTags(opts) {
   // Apps show the store name on its own line, so it would only repeat in the title.
   const title = opts.title.replace(` | ${site.name}`, '').replace(`${site.name} | `, '');
-  const image = opts.ogImage
-    ? { url: opts.ogImage, alt: title }
-    : { ...shareImage, url: shareImage.origin + shareImage.path };
+  const image = !opts.ogImage
+    ? { ...shareImage, url: shareImage.origin + shareImage.path }
+    : opts.ogImage.url
+      ? opts.ogImage
+      : { url: opts.ogImage, alt: title };
   return [
     ['property', 'og:site_name', site.name],
     ['property', 'og:title', title],

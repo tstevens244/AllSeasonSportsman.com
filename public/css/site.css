@@ -243,6 +243,93 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
   .bar-tools select { width: auto; min-width: 0; max-width: 34vw; }
 }
 
+/* Parts diagram on a gun's page: the drawing, and the list of its parts next to it (computers)
+   or under it. Built by src/templates/diagram.js; /js/diagram.js opens the parts. */
+.dg { margin-top: 12px; scroll-margin-top: 122px; }
+.dg-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; margin-bottom: 10px; }
+.dg-bar p { margin: 0; font-weight: 600; }
+.dg-picks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.dg-picks label { display: flex; align-items: center; gap: 6px; }
+.dg-picks select { min-height: 38px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--charcoal); font: inherit; }
+.dg-cols { border: 1px solid var(--line); background: #fff; }
+.dg-fig { margin: 0; background: #e6e9e8; }
+.dg-fig figcaption { padding: 7px 12px; background: #fff; color: var(--muted); font-size: .86rem; line-height: 1.35; }
+.dg-art { position: relative; aspect-ratio: var(--wide); }
+.dg-art img { width: 100%; height: 100%; }
+.dg-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dg-tall { display: none; }
+.dg-map a { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.dg-map path { fill: transparent; stroke: transparent; stroke-width: 3; stroke-linejoin: round; }
+/* The numbers are in the picture. These cover them once a number stands out or is sold out. */
+.dg-map circle, .dg-map text { opacity: 0; }
+.dg-map circle { fill: #fff; stroke: var(--charcoal); stroke-width: 2; }
+.dg-map text { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; text-anchor: middle; fill: var(--charcoal); }
+.dg-map .out circle:not(.hit), .dg-map .out text { opacity: 1; }
+.dg-map .out circle { fill: #dfe1df; stroke: #a4a8a6; }
+.dg-map .out text { fill: #6d7275; }
+.dg-map .on circle:not(.hit), .dg-map .on text, .dg-map .hot circle:not(.hit), .dg-map .hot text, .dg-map a:focus-visible circle:not(.hit), .dg-map a:focus-visible text { opacity: 1; }
+.dg-map .on circle, .dg-map .hot circle, .dg-map a:focus-visible circle { fill: var(--orange); stroke: var(--orange-dark); }
+.dg-map .on text, .dg-map .hot text, .dg-map a:focus-visible text { fill: #fff; }
+.dg-map .on path, .dg-map .hot path { stroke: var(--orange); fill: rgba(232,89,12,.16); }
+.dg-tip { position: absolute; z-index: 1; padding: 4px 10px; border-radius: 4px; background: var(--charcoal); color: #fff; font-size: .92rem; font-weight: 600; white-space: nowrap; pointer-events: none; transform: translate(-50%, calc(-100% - 7px)); }
+.dg-list h2 { margin: 0; padding: 12px 14px 4px; font-size: 1.35rem; }
+.dg-list h3 { margin: 0; padding: 12px 14px 5px; border-bottom: 1px solid var(--line); color: var(--olive); font-size: 1.02rem; text-transform: uppercase; }
+.dg-for { margin: 0; padding: 2px 14px 6px; color: var(--muted); font-size: .92rem; line-height: 1.35; }
+.dg-part { border-bottom: 1px solid var(--line); scroll-margin-top: 126px; }
+.dg-part summary { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; padding: 5px 14px; cursor: pointer; list-style: none; line-height: 1.2; }
+.dg-part summary::-webkit-details-marker { display: none; }
+.dg-part summary:hover { background: var(--paper); }
+.dg-part summary:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+.dg-n { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--charcoal); border-radius: 50%; background: #fff; font: 700 1.16rem/1 var(--head); }
+.dg-name { font-weight: 600; }
+.dg-sum { text-align: right; }
+.dg-sum b { display: block; }
+.dg-sum small { color: var(--muted); font-size: .82rem; }
+.dg-part.out .dg-n { border-color: #a4a8a6; background: #eceeec; color: #6d7275; }
+.dg-part.out .dg-name { color: var(--muted); }
+.dg-part[open] > summary { background: var(--paper); }
+.dg-part[open] .dg-n { border-color: var(--orange-dark); background: var(--orange); color: #fff; }
+.dg-part .rows { grid-template-columns: minmax(0, 1fr); }
+.dg-part .row { border-width: 1px 0 0; margin: 0; padding: 8px 14px; }
+.dg-part .row-main img { width: 68px; height: 68px; }
+.dg-part .row[data-instock="0"] .row-main { opacity: .62; }
+.row-text .dg-unsaid { color: var(--warn); -webkit-line-clamp: 3; }
+@media (min-width: 1100px) {
+  .dg-cols { display: grid; grid-template-columns: minmax(0, 1fr) 424px; }
+  .dg-fig { display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+  .dg-fig figcaption { flex: 1; }
+  /* As tall as the drawing, with a scrollbar of its own. */
+  .dg-side { position: relative; }
+  .dg-list { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-width: 1099px) {
+  /* A number picked on the drawing opens at the bottom of the screen. */
+  .dg-part.sheet { position: fixed; z-index: 6; inset: auto 0 0; max-width: 640px; max-height: 58vh; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; border: 0; border-top: 4px solid var(--orange); background: #fff; box-shadow: 0 -8px 30px rgba(0,0,0,.35); padding-bottom: env(safe-area-inset-bottom); animation: dg-up .2s ease-out; }
+  .dg-part.sheet > summary { position: sticky; top: 0; z-index: 1; grid-template-columns: 30px minmax(0, 1fr) auto 34px; min-height: 54px; }
+  .dg-part.sheet > summary::after { content: '✕'; width: 34px; height: 34px; border-radius: 50%; background: var(--paper-2); text-align: center; line-height: 34px; }
+  .dg-part.sheet > summary:focus { outline: none; }
+}
+@keyframes dg-up { from { transform: translateY(100%); } }
+@media (max-width: 699px) {
+  .dg-art { aspect-ratio: var(--tall); }
+  .dg-wide { display: none; }
+  .dg-tall { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .dg-part.sheet { animation: none; } }
+
+.dg-links { margin: 16px 0; }
+.dg-links .chips { margin: 8px 0 0; }
+
+/* The piece of the diagram on an item's page */
+.spot { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--charcoal); line-height: 1.3; text-decoration: none; }
+.spot:hover { border-color: var(--olive); }
+.spot b { display: block; color: var(--olive-2); }
+.spot:hover b { color: var(--orange-dark); }
+.spot-pic { position: relative; flex: none; width: 150px; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 4px; background: #e6e9e8; }
+.spot-pic img { position: absolute; max-width: none; height: auto; }
+.spot-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spot-pic path { fill: rgba(232,89,12,.22); stroke: var(--orange); stroke-width: 4; stroke-linejoin: round; }
+
 /* Menu that opens under a section name on computers */
 .mega { position: absolute; left: 0; right: 0; top: 100%; background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: 0 14px 24px rgba(0,0,0,.22); padding: 12px 0 16px; }
 .mega .cab { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -345,7 +432,7 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
   .header-row { flex-wrap: wrap; row-gap: 8px; }
   /* The logo row scrolls away; search stays at the top of the screen. */
   .site-header { top: calc(-18px - .2857 * clamp(128px, 41vw, 168px)); }
-  .wall section, .group { scroll-margin-top: 108px; }
+  .wall section, .group, .dg { scroll-margin-top: 108px; }
   .search, .search:focus-within { order: 3; flex-basis: 100%; margin-left: 0; }
   .header-links { margin-left: auto; }
   .product-grid, .co-cols, .auth-cols { grid-template-columns: 1fr; }
@@ -396,6 +483,8 @@ h1 small { font: 400 1rem var(--body); letter-spacing: 0; text-transform: none; 
   .row-main img { width: 80px; height: 80px; }
   .row-text b { font-size: .98rem; }
   .shelf-head img { width: 72px; }
+  .dg-cols { margin: 0 -10px; border-width: 1px 0; }
+  .dg-part { scroll-margin-top: 66px; }
   /* A cart line on a phone: photo on the left, name beside it, then quantity and price under the name. */
   .cart-table, .cart-table tbody { display: block; }
   .cart-table thead { display: none; }

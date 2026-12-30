@@ -4,6 +4,7 @@ import { site, shipping, catalog as catalogCfg, payments } from '../../config/si
 import { formatPrice } from '../lib/rules.js';
 import { itemTitle } from '../lib/titles.js';
 import { layout, esc, jsonLd, breadcrumbs } from './layout.js';
+import { diagramSpot } from './diagram.js';
 import { PLACEHOLDER_IMG, productLines, stockBadge } from './parts.js';
 
 function shipWindow() {
@@ -77,6 +78,7 @@ export function productPage({ nav, p, related }) {
       <p class="cart-msg" data-cart-msg role="status"></p>
       ${otherSizes(p)}
       ${p.madeFor.length ? `<div class="fits"><b>Shop everything for</b> ${p.madeFor.map((f) => `<a class="chip" href="${f.url}">${esc(f.label)}</a>`).join(' ')}</div>` : ''}
+      ${diagramSpot(p)}
     </div>
   </div>
   <section class="details">

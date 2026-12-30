@@ -34,6 +34,10 @@ export function placingPage({ nav, products, store }) {
     }</p>
 ${misspelled.map((p) => `<p><b>${esc(p.name)}</b> (${esc(p.sku)}) asks for a shelf called “${esc(p.placing.unknown)}”, and there isn't one.</p>`).join('')}
 ${loose.length ? `<div class="scroll-x"><table class="orders-table"><thead><tr><th>Item</th><th>Part number</th><th>Brand</th><th>Price</th><th>Stock</th><th>Where it is now</th><th>Section chosen by</th></tr></thead><tbody>${loose.map(row).join('')}</tbody></table></div>` : ''}
+${store.fits.filter((f) => f.diagram).map((f) => {
+      const parts = f.diagram.rest.filter((p) => p.section.name === 'Gun Parts');
+      return `<h2>${esc(f.label)} parts without a number</h2><p>${parts.length ? 'These are on the page of this gun, below its diagram. To give one a number, change <code>config/diagrams.js</code>.' : 'Every gun part is on the diagram.'}</p>${parts.length ? `<ul>${parts.map((p) => `<li><a href="${p.url}">${esc(p.name)}</a> (${esc(p.sku)}), ${p.inStock ? `${p.qty} in stock` : 'out of stock'}</li>`).join('')}</ul>` : ''}`;
+    }).join('')}
 <h2>Every shelf</h2>
 ${store.sections.map((s) => `<p><b>${esc(s.name)}</b><br>${s.shelves.map((x) => `${esc(x.name)} (${count(x.products.length, 'item')}, ${x.inStock} in stock)`).join('<br>')}</p>`).join('')}</div>`,
   });

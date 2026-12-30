@@ -33,7 +33,7 @@ Almost everything a non-developer would change is in **`config/site.js`**: shipp
 ```bash
 npm install
 npm run build          # builds dist/ from sample data (or data/products.json if present)
-npm test               # rules, shelves, names, search, stock, Veeqo payload
+npm test               # rules, shelves, names, diagrams, search, stock, Veeqo payload
 npm run db:init        # creates the local D1 tables
 npm run dev            # http://localhost:8788 with the Functions and local database
 ```
@@ -58,6 +58,15 @@ The home page is a wall of small photos: every kind of thing in stock, in six se
 * **Shelf photos** are `public/img/shelves/<shelf-name>.webp`, 240 x 180, on white. A shelf without one uses its first product's photo.
 * **Names**: listing names carry part numbers and "Choose Size" notes meant for eBay. `src/lib/names.js` tidies what's shown. Page addresses still come from the listing name, so they never change.
 * **Sizes**: when three or more sizes of the same thing are in stock, lists show one line that opens a page to choose the size.
+
+### Parts diagrams
+
+The pages for the 1911, the Glock and the Ruger 10/22 (`/for/1911/` and so on) open with a numbered drawing of the gun. A number shows the products for that part, with their live price and stock and an Add button. Each item page links back to its own number.
+
+* **What goes under a number** is in `config/diagrams.js`: a name for the part and what a listing's name has to say. New listings sort themselves by it at the next build. For a listing with a misleading name, put its part number in `skus`. Whatever matches no number stays on the page, below the diagram, and `/admin/shelves/` lists the gun parts among them.
+* **The picks** above a drawing (1911 size, Glock model and generation) only hide what a listing's name rules out. When a name doesn't say, the product stays and a note tells the customer to check its page first. `src/lib/diagrams.js` reads the names. `src/lib/diagram-rules.js` compares them with the picks, in the build and in the browser.
+* **The pictures** and the place of every number are made together by a drawing program that isn't in this repository. `public/img/diagrams/README.md` says where it is and how to add a gun.
+* **Never give a number to a different part.** People link to numbers and write them down.
 
 ### Logo, favicon and share picture
 
@@ -104,6 +113,7 @@ Reading is GET only and uses the same `SELLBRITE_TOKEN` / `SELLBRITE_SECRET` Pag
 
 * One page per product at `/p/<name>-<sku>/` with a unique title (`src/lib/titles.js` puts the part number right after the brand), meta description, canonical URL, Open Graph tags and `Product` + `Offer` structured data (price, stock, condition, free shipping, handling and transit time).
 * `BreadcrumbList` on every product, shelf and guide page; `Organization` and `WebSite` with a site search box on the home page; `CollectionPage` on sections, shelves, guns, calibers and brands.
+* Each parts diagram is one large picture with its numbers in it, listed in `sitemap.xml` for Google Images. The parts and prices next to it are plain HTML.
 * `sitemap.xml` and `robots.txt` (cart, checkout, account and API are blocked).
 * Guides (`content/guides/*.md`) for how-to content. Policy pages live in `content/pages/*.md`.
 
