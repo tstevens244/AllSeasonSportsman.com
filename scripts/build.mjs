@@ -13,6 +13,7 @@ import { normalizeProduct, slugify, tidyModelNumbers } from '../src/lib/catalog.
 import { buildStore, byDefault, relatedTo } from '../src/lib/store.js';
 import { parseFrontMatter, renderMarkdown } from '../src/lib/markdown.js';
 import { useAssets } from '../src/templates/layout.js';
+import { mainPicture } from '../src/templates/diagram.js';
 import { shelfPhoto } from '../src/templates/parts.js';
 import * as T from '../src/templates/pages.js';
 import * as Shop from '../src/templates/shop.js';
@@ -81,6 +82,7 @@ async function main() {
   // Rules the browser shares with the build: cart checks, and what counts as "for a 1911".
   await cp(join(ROOT, 'src/lib/rules.js'), join(DIST, 'js/rules.js'));
   await cp(join(ROOT, 'config/shelves.js'), join(DIST, 'js/shelf-rules.js'));
+  await cp(join(ROOT, 'src/lib/diagram-rules.js'), join(DIST, 'js/diagram-rules.js'));
   // Public store settings for the browser.
   await write(
     '/js/store-config.js',
@@ -152,7 +154,7 @@ async function main() {
   sitemap.push({ loc: '/for/', priority: '0.8' });
   for (const fit of store.fits) {
     await write(fit.url, Shop.fitPage({ nav, store, fit }));
-    if (fit.inStock) sitemap.push({ loc: fit.url, priority: '0.8' });
+    if (fit.inStock) sitemap.push({ loc: fit.url, priority: '0.8', image: fit.diagram && mainPicture(fit.diagram.art) });
   }
   for (const section of store.sections) {
     await write(section.url, Shop.sectionPage({ nav, section, store }));
@@ -268,8 +270,8 @@ async function main() {
   const today = new Date().toISOString().slice(0, 10);
   await write(
     '/sitemap.xml',
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap
-      .map((u) => `<url><loc>${site.url}${u.loc}</loc><lastmod>${today}</lastmod><priority>${u.priority}</priority></url>`)
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemap
+      .map((u) => `<url><loc>${site.url}${u.loc}</loc><lastmod>${today}</lastmod><priority>${u.priority}</priority>${u.image ? `<image:image><image:loc>${site.url}${u.image}</image:loc></image:image>` : ''}</url>`)
       .join('\n')}\n</urlset>\n`
   );
   await write(

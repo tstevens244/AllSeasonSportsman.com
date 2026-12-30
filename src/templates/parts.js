@@ -28,9 +28,10 @@ const rowData = ({ name, brand, price, inStock, madeFor }) =>
  * One product as a line: photo, name, part number, price, stock and an Add button.
  * name: shown instead of the full name (a size chooser only needs "223 Remington").
  * folded: a size that stays hidden until its caliber or gun is picked.
+ * data: more attributes for the line.
  */
-export function productRow(p, { name = p.name, folded = false } = {}) {
-  return `<li class="row"${folded ? ' data-size hidden' : ''} ${rowData(p)}>
+export function productRow(p, { name = p.name, folded = false, data = '' } = {}) {
+  return `<li class="row"${folded ? ' data-size hidden' : ''} ${rowData(p)}${data}>
 <a class="row-main" href="${p.url}">${thumb(p.images[0])}<span class="row-text"><b>${esc(name)}</b><small>#${esc(p.sku)}${p.brand && name === p.name ? ` · ${esc(p.brand)}` : ''}${p.condition !== 'New' ? ` · ${esc(p.condition)}` : ''}</small></span></a>
 <span class="row-buy"><b class="price">${formatPrice(p.price)}</b>${stockBadge(p)}${p.inStock ? `<button type="button" class="btn-add" data-add="${esc(p.sku)}" data-max="${p.qty}" aria-label="Add ${esc(p.name)} to cart">Add</button>` : ''}</span></li>`;
 }

@@ -5,6 +5,7 @@ import { sections as sectionList, gunFits, caliberFits } from '../../config/shel
 import { shelve } from './shelves.js';
 import { splitName, findFamilies, plainText } from './names.js';
 import { slugify } from './catalog.js';
+import { buildDiagram } from './diagrams.js';
 
 /** Sizes of one thing share a single line in a list once this many are in stock. */
 const GROUP_FROM = 3;
@@ -195,6 +196,7 @@ export function buildStore(products) {
       .map((shelf) => ({ shelf, products: shelf.products.filter((p) => p.madeFor.includes(fit)) }))
       .map((x) => ({ ...x, inStock: x.products.filter((p) => p.inStock).length }))
       .filter((x) => x.products.length);
+    fit.diagram = buildDiagram(fit);
   }
   sections.forEach((section, i) => {
     // Shelves of another section that get looked for here too.

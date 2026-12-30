@@ -1,20 +1,22 @@
 // The pages people shop from: the wall, one gun or caliber, one brand, a section, a shelf,
 // and the page where you choose a size.
-import { site, lifestyle } from '../../config/site.js';
+import { site, lifestyle, shareImage } from '../../config/site.js';
 import { featuredFits } from '../../config/shelves.js';
 import { formatPrice } from '../lib/rules.js';
 import { layout, esc, jsonLd, breadcrumbs } from './layout.js';
 import { toLines } from '../lib/store.js';
+import { diagramSection, mainPicture } from './diagram.js';
 import { PLACEHOLDER_IMG, count, cabinet, lineList, pickStrip, productLines, productRow, shelfPhoto, stripSrc } from './parts.js';
 
 const home = { name: 'Home', url: '/' };
 
-function collectionLd(name, path, products = []) {
+function collectionLd(name, path, products = [], more = {}) {
   return jsonLd({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name,
     url: site.url + path,
+    ...more,
     ...(products.length
       ? { mainEntity: { '@type': 'ItemList', itemListElement: products.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: site.url + p.url, name: p.name })) } }
       : {}),
@@ -116,8 +118,9 @@ const GROUP_SHOWN = 6;
 /**
  * The wall cut down to the shelves that have something, then a look at each shelf.
  * query: what the shelf's own page should be narrowed to, e.g. "for=1911".
+ * tiles: false leaves out the wall.
  */
-function groupsBody(groups, query, what) {
+function groupsBody(groups, query, what, { tiles = true } = {}) {
   const stocked = groups.filter((g) => g.inStock);
   const gone = [...new Set(groups.flatMap((g) => g.products.filter((p) => !p.inStock)))];
   const group = (g) => {
@@ -128,27 +131,69 @@ function groupsBody(groups, query, what) {
     return `<section class="group"><h2><a href="${url}">${esc(g.shelf.name)} <small>${g.inStock}</small></a></h2>
 ${lineList(more ? inStock.slice(0, GROUP_SHOWN) : inStock)}${more ? `<p class="see-all"><a href="${url}" aria-label="${esc(all)}">See all ${g.inStock} ›</a></p>` : ''}</section>`;
   };
-  return `${stocked.length > 1 ? cabinet(stocked.map((g) => ({ shelf: g.shelf, url: `${g.shelf.url}?${query}`, n: g.inStock })), { eager: true }) : ''}
-${stocked.length ? '' : '<p class="oos-note">Nothing in stock right now. We don\'t take backorders, so check back soon.</p>'}
+  return `${tiles && stocked.length > 1 ? cabinet(stocked.map((g) => ({ shelf: g.shelf, url: `${g.shelf.url}?${query}`, n: g.inStock })), { eager: true }) : ''}
+${stocked.length || !tiles ? '' : '<p class="oos-note">Nothing in stock right now. We don\'t take backorders, so check back soon.</p>'}
 ${stocked.map(group).join('')}
 ${gone.length ? `<section class="group">${productLines(gone)}</section>` : ''}`;
 }
 
 export function fitPage({ nav, store, fit }) {
+  if (fit.diagram) return diagramPage({ nav, store, fit });
   const gun = fit.kind === 'gun';
   const h1 = gun ? `${fit.label} parts and gear` : `Everything for ${fit.label}`;
   const body = `
 ${pickStrip({ img: lifestyle.homeHero, h1, lead: `${fit.inStock} in stock`, chips: fitChips(store.fits, fit) })}
 <div class="wrap wide">${groupsBody(fit.shelves, `for=${fit.id}`, fit.label)}
-<p class="fine">Sorted by what each listing says it fits. Not sure about a part? <a href="/contact/">Ask us</a> before you order.</p></div>`;
+${NOT_SURE}</div>`;
   return layout({
     title: gun ? `${fit.label} Parts & Accessories | ${site.name}` : `${fit.label} Reloading, Parts & Gear | ${site.name}`,
     description: `${count(fit.inStock, 'item')} in stock for ${fit.label} at ${site.name}: ${fit.shelves.slice(0, 5).map((s) => s.shelf.name.toLowerCase()).join(', ')}. Free shipping on every order.`,
     path: fit.url,
     nav,
     head: collectionLd(h1, fit.url, fit.products.filter((p) => p.inStock)),
-    body: body + breadcrumbLd([home, { name: 'Guns and calibers', url: '/for/' }, { name: fit.label, url: fit.url }]),
+    body: body + fitCrumbs(fit),
   });
+}
+
+const NOT_SURE = '<p class="fine">Sorted by what each listing says it fits. Not sure about a part? <a href="/contact/">Ask us</a> before you order.</p>';
+const fitCrumbs = (fit) => breadcrumbLd([home, { name: 'Guns and calibers', url: '/for/' }, { name: fit.label, url: fit.url }]);
+
+/** A gun with a parts diagram: the diagram, every kind of part, then what isn't on the drawing. */
+function diagramPage({ nav, store, fit }) {
+  const d = fit.diagram;
+  const h1 = `${fit.label} parts diagram`;
+  const query = `for=${fit.id}`;
+  const stocked = fit.shelves.filter((g) => g.inStock);
+  const others = fit.shelves
+    .map((g) => ({ ...g, products: g.products.filter((p) => d.rest.includes(p)) }))
+    .filter((g) => g.products.length)
+    .map((g) => ({ ...g, inStock: g.products.filter((p) => p.inStock).length }));
+  const [, width, height] = d.art.wide.files.at(-1);
+  const body = `
+${pickStrip({ img: lifestyle.homeHero, h1, lead: `${fit.inStock} in stock`, chips: fitChips(store.fits, fit) })}
+<div class="wrap wide">${diagramSection(d)}
+${stocked.length ? `<h2>Everything for ${esc(fit.label)} by kind</h2>\n${cabinet(stocked.map((g) => ({ shelf: g.shelf, url: `${g.shelf.url}?${query}`, n: g.inStock })))}` : ''}
+${others.length ? groupsBody(others, query, fit.label, { tiles: false }) : ''}
+${NOT_SURE}</div>`;
+  return layout({
+    title: `${fit.label} Parts Diagram & Parts for Sale | ${site.name}`,
+    description: `Exploded ${fit.label} parts diagram with ${d.parts.length} numbered parts. Pick a number to see that part's price and stock. ${count(fit.inStock, 'item')} in stock, with free shipping on every order.`,
+    path: fit.url,
+    nav,
+    head: collectionLd(h1, fit.url, fit.products.filter((p) => p.inStock), {
+      primaryImageOfPage: { '@type': 'ImageObject', contentUrl: site.url + mainPicture(d.art), caption: h1, width, height },
+    }),
+    // A JPEG 1200 wide, because not every app that shows a shared link reads WebP.
+    ogImage: { url: `${shareImage.origin}/img/diagrams/${d.art.share}`, alt: `${h1} with numbered parts`, width: 1200, height: Math.round((1200 * height) / width) },
+    body: body + fitCrumbs(fit),
+    scripts: ['/js/diagram.js'],
+  });
+}
+
+/** For people who know what broke but not what it's called. */
+function diagramLinks(store) {
+  const fits = store.fits.filter((f) => f.diagram);
+  return fits.length ? `<div class="dg-links"><b>Not sure what a part is called? Find it on a drawing:</b><ul class="chips">${fits.map((f) => `<li><a class="chip" href="${f.url}">${esc(f.label)} parts diagram</a></li>`).join('')}</ul></div>` : '';
 }
 
 /** Breadcrumbs for search engines only, where the page already shows the way back. */
@@ -182,6 +227,7 @@ export function fitsIndexPage({ nav, store }) {
     nav,
     head: collectionLd('Guns and calibers', '/for/'),
     body: `<div class="wrap wide">${breadcrumbs([home, { name: 'Guns and calibers', url: '/for/' }])}<h1>What's it for?</h1>
+${diagramLinks(store)}
 <div class="fit-cols">${column('gun', 'Guns')}${column('caliber', 'Calibers and gauges')}</div></div>`,
   });
 }
@@ -226,6 +272,7 @@ export function sectionPage({ nav, section, store }) {
 <div class="wrap wide">
   ${breadcrumbs([home, { name: section.name, url: section.url }])}
   <div class="wall-one">${cabinet(section.wall.map((shelf) => ({ shelf, n: shelf.inStock })), { eager: true })}</div>
+  ${section.name === 'Gun Parts' ? diagramLinks(store) : ''}
   ${fits.length > 1 ? `<h2>Or start with the gun or caliber</h2><ul class="chips">${fits.map(({ fit, n }) => `<li><a class="chip" href="${fit.url}">${esc(fit.label)} <i>${n}</i></a></li>`).join('')}<li><a class="chip chip-all" href="/for/">All guns & calibers</a></li></ul>` : ''}
 </div>`;
   return layout({
