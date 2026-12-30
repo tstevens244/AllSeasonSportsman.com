@@ -321,8 +321,8 @@ test("a gun's page shows its diagram, with every part number to buy under its nu
 test("an item's page points to its spot on the drawing", () => {
   const { store, get } = shop(rows);
   const page = (sku) => productPage({ nav: store.sections, p: get(sku), related: [] });
-  assert.match(page('R19'), /<a class="spot" href="\/for\/1911\/#part-12">/);
-  assert.match(page('B-S'), /<a class="spot" href="\/for\/1911\/#part-12">/); // its main number
+  assert.match(page('R19'), /<a class="spot" href="\/for\/1911\/#12">/);
+  assert.match(page('B-S'), /<a class="spot" href="\/for\/1911\/#12">/); // its main number
   assert.doesNotMatch(page('NEW-1'), /class="spot"/);
   assert.doesNotMatch(page('H-1'), /class="spot"/);
 });

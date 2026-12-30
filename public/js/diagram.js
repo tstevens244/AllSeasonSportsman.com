@@ -13,7 +13,7 @@ const parts = new Map([...list.querySelectorAll('.dg-part')].map((el) => [el.dat
 const marks = new Map([...parts.keys()].map((n) => [n, [...art.querySelectorAll(`[data-n="${n}"]`)]]));
 const beside = matchMedia('(min-width: 1100px)'); // the list is next to the drawing
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const behavior = () => (calm.matches ? 'auto' : 'smooth');
+const header = document.querySelector('.site-header'); // stays at the top of the screen
 
 // ----- Prices, stock and picks -----
 function update() {
@@ -70,7 +70,7 @@ function mark(n) {
   current = n;
   for (const x of marks.get(n) || []) x.classList.add('on');
   const url = new URL(location.href);
-  url.hash = n ? `part-${n}` : '';
+  url.hash = n;
   history.replaceState(null, '', n ? url : url.pathname + url.search);
 }
 
@@ -82,24 +82,34 @@ function close() {
   opener = null;
 }
 
-/** Opens a part from the drawing. */
-function show(n) {
+/** Opens a part from the drawing. jump: be there at once, for someone who just came to the page. */
+function show(n, jump = false) {
   for (const [k, el] of parts) {
     el.open = k === n;
     el.classList.toggle('sheet', k === n && !beside.matches);
   }
   mark(n);
   const el = parts.get(n);
+  const behavior = jump || calm.matches ? 'auto' : 'smooth';
+  const spot = marks.get(n).map((x) => x.querySelector('circle').getBoundingClientRect()).find((r) => r.width);
+  const top = 16 + Math.max(0, header.getBoundingClientRect().bottom);
   if (beside.matches) {
-    list.scrollTo({ top: el.offsetTop - 8, behavior: behavior() });
+    // The number in sight, enough of the list too, and its line on top of what shows of the
+    // list. The last lines can't get that high, so the page moves for them.
+    const { top: at, bottom: end } = list.getBoundingClientRect();
+    let by = spot.top < top ? spot.top - top : Math.max(0, spot.bottom + 16 - innerHeight);
+    by = Math.min(by, end - 260 - top);
+    const most = list.scrollHeight - list.clientHeight;
+    const to = () => Math.min(most, el.offsetTop - Math.max(8, top + by - at));
+    by += Math.max(0, at - by + el.offsetTop - to() + Math.min(el.offsetHeight, 160) - innerHeight);
+    if (by) scrollBy({ top: by, behavior });
+    list.scrollTo({ top: to(), behavior });
     return;
   }
   el.scrollTop = 0;
-  // Keep the number in sight, above the sheet and below the store's header.
-  const spot = marks.get(n).map((x) => x.querySelector('circle').getBoundingClientRect()).find((r) => r.width);
-  const top = 16 + Math.max(0, document.querySelector('.site-header').getBoundingClientRect().bottom);
+  // The number in sight between the store's header and the sheet.
   const bottom = innerHeight - el.offsetHeight - 16; // not where the sheet is now: it's still sliding in
-  if (spot && (spot.bottom > bottom || spot.top < top)) scrollBy({ top: (spot.top + spot.bottom - top - bottom) / 2, behavior: behavior() });
+  if (spot.bottom > bottom || spot.top < top) scrollBy({ top: (spot.top + spot.bottom - top - bottom) / 2, behavior });
 }
 
 art.addEventListener('click', (e) => {
@@ -151,12 +161,13 @@ for (const [n, el] of parts) {
   el.firstElementChild.addEventListener('pointerleave', () => hot(n, false));
 }
 
-// ----- Coming from an item's page: /for/1911/#part-12 -----
+// ----- Coming from an item's page: /for/1911/#12 -----
+// Not #part-12, the line itself: the browser would scroll to that, past the drawing.
 function fromAddress() {
-  const n = (location.hash.match(/^#part-(\d+)$/) || [])[1];
+  const n = (location.hash.match(/^#(?:part-)?(\d+)$/) || [])[1];
   if (!parts.has(n) || n === current) return;
   box.scrollIntoView({ block: 'start' });
-  show(n);
+  show(n, true);
 }
 addEventListener('hashchange', fromAddress);
 fromAddress();

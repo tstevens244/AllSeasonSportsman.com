@@ -106,7 +106,7 @@ export function buildDiagram(fit) {
     const numbers = numbersFor(d, p);
     if (!numbers.length) rest.push(p);
     for (const n of numbers) under.get(n).push(p);
-    if (numbers.length) p.diagrams = [...(p.diagrams || []), ...numbers.map((n) => ({ fit, art, n, name: allParts(d).find((x) => x.n === n).name, url: `${fit.url}#part-${n}` }))];
+    if (numbers.length) p.diagrams = [...(p.diagrams || []), ...numbers.map((n) => ({ fit, art, n, name: allParts(d).find((x) => x.n === n).name, url: `${fit.url}#${n}` }))];
   }
   const groups = d.groups.map(([name, parts]) => ({
     name,
